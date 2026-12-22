@@ -1,0 +1,2498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WhatsApp Live Chat & Multi-Language AI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans Bengali -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Firebase v10 Compat SDK (App + Realtime Database) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans Bengali', 'sans-serif'],
+                    },
+                    colors: {
+                        wa: {
+                            headerLight: '#008069',
+                            headerDark: '#202C33',
+                            sidebarLight: '#FFFFFF',
+                            sidebarDark: '#111B21',
+                            bgLight: '#EFEAE2',
+                            bgDark: '#0B141A',
+                            sentLight: '#D9FDD3',
+                            sentDark: '#005C4B',
+                            recvLight: '#FFFFFF',
+                            recvDark: '#202C33',
+                            inputLight: '#F0F2F5',
+                            inputDark: '#202C33',
+                            accent: '#00A884',
+                            accentHover: '#008F6F',
+                            tickBlue: '#53BDEB',
+                            borderLight: '#E9EDEF',
+                            borderDark: '#222D34'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(134, 150, 160, 0.35); border-radius: 10px; }
+
+        /* Authentic WhatsApp Doodle Wallpaper */
+        .wa-bg-pattern {
+            background-color: #EFEAE2;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%238A817C' fill-opacity='0.12'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        .dark .wa-bg-pattern {
+            background-color: #0B141A;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%238696A0' fill-opacity='0.06'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        /* Typing Indicator */
+        @keyframes bounceDot {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .typing-dot { animation: bounceDot 1.4s infinite ease-in-out both; }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        /* Voice Mic Pulse */
+        @keyframes pulseRing {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .mic-listening {
+            animation: pulseRing 1.4s infinite;
+            background-color: #EF4444 !important;
+            color: #FFFFFF !important;
+        }
+
+        /* Status Ring Gradient */
+        .status-ring {
+            padding: 2px;
+            background: linear-gradient(135deg, #00A884, #25D366);
+            border-radius: 9999px;
+        }
+
+        /* Markdown inside bubbles */
+        .md-content pre {
+            background-color: rgba(0, 0, 0, 0.08);
+            padding: 8px 10px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-family: monospace;
+            font-size: 0.85em;
+            margin: 6px 0;
+        }
+        .dark .md-content pre { background-color: rgba(0, 0, 0, 0.35); }
+        .md-content code {
+            background-color: rgba(0, 0, 0, 0.07);
+            padding: 1px 4px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+        .dark .md-content code { background-color: rgba(255, 255, 255, 0.12); }
+        .md-content pre code { background-color: transparent; padding: 0; }
+    </style>
+</head>
+<body class="bg-gray-200 dark:bg-[#090E11] font-sans antialiased h-[100dvh] w-full overflow-hidden flex items-center justify-center md:p-3 transition-colors duration-200">
+
+    <!-- Main App Container -->
+    <div id="appShell" class="w-full h-full md:max-w-[1400px] md:h-[96vh] md:rounded-2xl md:shadow-2xl flex overflow-hidden bg-wa-sidebarLight dark:bg-wa-sidebarDark border-0 md:border border-gray-300 dark:border-wa-borderDark relative">
+
+        <!-- ==========================================
+             LEFT SIDEBAR (CHATS & STATUS)
+        ========================================== -->
+        <aside id="sidebarPanel" class="w-full md:w-[350px] lg:w-[400px] h-full flex flex-col border-r border-wa-borderLight dark:border-wa-borderDark bg-wa-sidebarLight dark:bg-wa-sidebarDark shrink-0 z-10">
+
+            <!-- Sidebar Top Header -->
+            <header class="bg-wa-headerLight dark:bg-wa-headerDark text-white px-3 py-2.5 flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <!-- Own DP (Click to edit profile) -->
+                    <button id="openProfileBtn" title="Edit My Profile & DP" class="relative group rounded-full focus:outline-none shrink-0">
+                        <div id="myHeaderAvatar" class="w-10 h-10 rounded-full bg-emerald-100 text-wa-headerLight font-bold flex items-center justify-center overflow-hidden border-2 border-white/30 group-hover:border-white transition-all"></div>
+                    </button>
+                    <div class="flex flex-col min-w-0">
+                        <span id="myHeaderName" class="font-semibold text-[14.5px] leading-tight truncate">You</span>
+                        <!-- Live Sync / Local Mode Badge -->
+                        <button id="syncStatusBadge" title="Click to configure Firebase Live Sync" class="mt-0.5 inline-flex items-center gap-1.5 text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-white/15 hover:bg-white/25 transition-colors w-fit">
+                            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+                            <span id="syncLabel">Local Mode</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Header Action Icons -->
+                <div class="flex items-center gap-0.5 shrink-0">
+                    <!-- Language Selector -->
+                    <select id="languageSelect" title="AI Reply Language" class="bg-white/15 hover:bg-white/25 text-white text-[11px] font-medium rounded-lg px-1.5 py-1.5 outline-none cursor-pointer transition-colors max-w-[76px]">
+                        <option value="Auto-Detect" class="text-gray-900">🌐 Auto</option>
+                        <option value="Bengali" class="text-gray-900">বাংলা</option>
+                        <option value="Banglish" class="text-gray-900">Banglish</option>
+                        <option value="Hindi" class="text-gray-900">हिन्दी</option>
+                        <option value="English" class="text-gray-900">English</option>
+                        <option value="Any Language" class="text-gray-900">Any Lang</option>
+                    </select>
+
+                    <!-- Live Setup (Firebase & AI Key) Button -->
+                    <button id="openLiveSetupBtn" title="Live Setup (Firebase & AI Key)" class="p-2 rounded-full hover:bg-white/15 active:bg-white/25 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path>
+                        </svg>
+                    </button>
+
+                    <!-- Add New Contact Button -->
+                    <button id="newContactBtn" title="Add New Contact" class="p-2 rounded-full hover:bg-white/15 active:bg-white/25 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
+                        </svg>
+                    </button>
+
+                    <!-- Dark/Light Theme Toggle -->
+                    <button id="themeToggleBtn" title="Toggle Dark/Light Mode" class="p-2 rounded-full hover:bg-white/15 active:bg-white/25 transition-colors">
+                        <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                        </svg>
+                        <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Sidebar Tabs: Chats / Status -->
+            <div class="flex bg-wa-headerLight dark:bg-wa-headerDark text-white/80 text-xs font-semibold uppercase tracking-wider shrink-0">
+                <button id="tabChatsBtn" class="flex-1 py-2.5 border-b-[3px] border-white text-white transition-colors">Chats</button>
+                <button id="tabStatusBtn" class="flex-1 py-2.5 border-b-[3px] border-transparent hover:text-white transition-colors flex items-center justify-center gap-1.5">
+                    Status
+                    <span id="statusDotBadge" class="w-2 h-2 rounded-full bg-emerald-300 hidden"></span>
+                </button>
+            </div>
+
+            <!-- Search Bar (Chats Tab) -->
+            <div id="sidebarSearchWrap" class="p-2.5 border-b border-wa-borderLight dark:border-wa-borderDark bg-white dark:bg-wa-sidebarDark shrink-0">
+                <div class="flex items-center bg-wa-inputLight dark:bg-wa-headerDark rounded-xl px-3 py-1.5 gap-2">
+                    <svg class="w-4 h-4 text-gray-500 dark:text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input id="contactSearchInput" type="text" placeholder="Search contacts by name or ID..." class="w-full bg-transparent text-sm text-gray-800 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none">
+                </div>
+            </div>
+
+            <!-- CHATS LIST VIEW -->
+            <div id="chatsListView" class="flex-1 overflow-y-auto divide-y divide-gray-100 dark:divide-wa-borderDark/60"></div>
+
+            <!-- STATUS LIST VIEW -->
+            <div id="statusListView" class="hidden flex-1 overflow-y-auto p-3 space-y-4">
+                <!-- My Status Row -->
+                <div class="flex items-center justify-between p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-wa-headerDark/60 transition-colors cursor-pointer" id="myStatusRow">
+                    <div class="flex items-center gap-3">
+                        <div class="relative">
+                            <div id="myStatusAvatarWrap" class="w-12 h-12 rounded-full overflow-hidden flex items-center justify-center bg-emerald-100 text-wa-headerLight font-bold"></div>
+                            <button id="addStatusQuickBtn" title="Add Status" class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-wa-accent text-white flex items-center justify-center border-2 border-white dark:border-wa-sidebarDark text-xs font-bold shadow">+</button>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-sm text-gray-800 dark:text-gray-100">My Status</p>
+                            <p id="myStatusSubtitle" class="text-xs text-gray-500 dark:text-gray-400">Tap to add status update</p>
+                        </div>
+                    </div>
+                    <button id="createStatusBtn" class="px-3 py-1.5 rounded-lg bg-wa-accent hover:bg-wa-accentHover text-white text-xs font-medium shadow-sm transition-colors">+ Add</button>
+                </div>
+
+                <!-- Recent Updates -->
+                <div>
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 px-2 mb-2">Recent Updates</h3>
+                    <div id="recentStatusList" class="space-y-1"></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ==========================================
+             RIGHT PANEL: ACTIVE CHAT AREA
+        ========================================== -->
+        <section id="chatPanel" class="hidden md:flex flex-1 flex-col h-full bg-wa-bgLight dark:bg-wa-bgDark relative overflow-hidden">
+
+            <!-- Empty State (Desktop) -->
+            <div id="emptyChatState" class="hidden flex-1 flex-col items-center justify-center p-8 text-center wa-bg-pattern">
+                <div class="w-20 h-20 rounded-full bg-wa-accent/15 flex items-center justify-center mb-4">
+                    <svg class="w-10 h-10 text-wa-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                </div>
+                <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-2">WhatsApp Live Chat & AI</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400 max-w-md">Select a contact to chat, share any files, or connect your Firebase Realtime Database from the top cloud icon to chat live with friends across devices.</p>
+            </div>
+
+            <!-- Active Chat Wrapper -->
+            <div id="activeChatWrapper" class="flex-1 flex flex-col h-full overflow-hidden relative">
+
+                <!-- Chat Header -->
+                <header class="bg-wa-headerLight dark:bg-wa-headerDark text-white px-2.5 sm:px-4 py-2 flex items-center justify-between shadow-sm z-20 shrink-0">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <!-- Mobile Back Button -->
+                        <button id="mobileBackBtn" class="md:hidden p-1.5 rounded-full hover:bg-white/15 transition-colors shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                            </svg>
+                        </button>
+
+                        <!-- Contact Info Trigger -->
+                        <div id="openContactInfoBtn" class="flex items-center gap-2.5 cursor-pointer hover:bg-white/10 px-1.5 py-1 rounded-xl transition-colors min-w-0">
+                            <div id="activeContactAvatar" class="w-10 h-10 rounded-full bg-emerald-100 text-wa-headerLight font-bold flex items-center justify-center overflow-hidden shrink-0 border border-white/25"></div>
+                            <div class="flex flex-col min-w-0">
+                                <h2 id="activeContactName" class="font-semibold text-[15px] leading-tight truncate">AI Dost</h2>
+                                <span id="activeContactStatus" class="text-[12px] text-emerald-100/90 dark:text-gray-300 leading-tight truncate">Online</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Header Actions -->
+                    <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+                        <!-- Visible AI Auto-Reply Toggle Pill -->
+                        <button id="aiAutoReplyBtn" type="button" title="Toggle AI Auto-Reply for this chat" class="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold transition-all shadow-sm border border-white/25 bg-emerald-500 text-white hover:brightness-110 active:scale-95 select-none">
+                            <span id="aiToggleDot" class="w-2 h-2 rounded-full bg-white"></span>
+                            <span id="aiToggleText">AI: ON</span>
+                        </button>
+
+                        <!-- Search in Chat -->
+                        <button id="toggleChatSearchBtn" title="Search in Chat" class="p-2 rounded-full hover:bg-white/15 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </button>
+
+                        <!-- Clear Chat -->
+                        <button id="clearChatBtn" title="Clear Chat" class="p-2 rounded-full hover:bg-white/15 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Collapsible Chat Search Bar -->
+                <div id="chatSearchBar" class="hidden bg-white dark:bg-wa-headerDark px-3 py-2 border-b border-wa-borderLight dark:border-wa-borderDark flex items-center gap-2 z-10">
+                    <input id="chatSearchInput" type="text" placeholder="Search messages in this chat..." class="flex-1 bg-wa-inputLight dark:bg-wa-sidebarDark text-sm text-gray-800 dark:text-gray-100 px-3 py-1.5 rounded-lg focus:outline-none">
+                    <button id="closeChatSearchBtn" class="text-xs font-medium text-gray-500 hover:text-gray-800 dark:text-gray-300 px-2 py-1">Close</button>
+                </div>
+
+                <!-- Drag & Drop Overlay -->
+                <div id="dragDropOverlay" class="hidden absolute inset-0 bg-wa-accent/20 backdrop-blur-[2px] border-4 border-dashed border-wa-accent z-30 flex items-center justify-center pointer-events-none">
+                    <div class="bg-white dark:bg-wa-headerDark px-6 py-4 rounded-2xl shadow-xl text-center">
+                        <p class="text-base font-semibold text-wa-accent">Drop any file here to send</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-300 mt-1">Images, Videos, Audio, PDF, Docs, ZIP, etc.</p>
+                    </div>
+                </div>
+
+                <!-- Messages Feed -->
+                <main id="chatContainer" class="flex-1 overflow-y-auto p-3 sm:p-5 space-y-2.5 wa-bg-pattern scroll-smooth"></main>
+
+                <!-- Emoji Picker Popup -->
+                <div id="emojiPicker" class="hidden absolute bottom-[72px] left-3 bg-white dark:bg-[#233138] border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xl p-2.5 z-30 w-[270px]">
+                    <div class="grid grid-cols-7 gap-1 text-xl text-center"></div>
+                </div>
+
+                <!-- Reply Preview Bar -->
+                <div id="replyPreviewBar" class="hidden bg-wa-inputLight dark:bg-wa-headerDark px-3 pt-2 pb-1 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between gap-2 z-20">
+                    <div class="flex-1 bg-white dark:bg-wa-sidebarDark border-l-4 border-wa-accent rounded-lg px-3 py-1.5 min-w-0">
+                        <p id="replyPreviewSender" class="text-xs font-semibold text-wa-accent truncate"></p>
+                        <p id="replyPreviewText" class="text-xs text-gray-600 dark:text-gray-300 truncate"></p>
+                    </div>
+                    <button id="cancelReplyBtn" class="p-1.5 text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white rounded-full">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Bottom Input Bar -->
+                <div class="bg-wa-inputLight dark:bg-wa-inputDark px-2.5 py-2 flex items-center gap-2 shrink-0 z-20 border-t border-gray-200/70 dark:border-wa-borderDark">
+                    <input id="fileAttachInput" type="file" multiple class="hidden">
+
+                    <div class="flex-1 bg-white dark:bg-[#2A3942] rounded-full flex items-center px-1.5 py-1 shadow-sm border border-gray-200/80 dark:border-transparent">
+                        <!-- Emoji -->
+                        <button id="emojiBtn" type="button" title="Emoji" class="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded-full transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </button>
+
+                        <!-- Attach File -->
+                        <button id="attachBtn" type="button" title="Attach any file" class="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded-full transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path>
+                            </svg>
+                        </button>
+
+                        <!-- Text Input -->
+                        <input id="messageInput" type="text" placeholder="Type a message..." autocomplete="off" class="flex-1 bg-transparent text-gray-800 dark:text-gray-100 placeholder-gray-400 text-[15px] px-1.5 py-1.5 focus:outline-none min-w-0">
+
+                        <!-- Voice Input -->
+                        <button id="micBtn" type="button" title="Voice Typing" class="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded-full transition-all">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Send Button -->
+                    <button id="sendBtn" type="button" title="Send" class="w-11 h-11 rounded-full bg-wa-accent hover:bg-wa-accentHover active:scale-95 text-white flex items-center justify-center shadow-md transition-all shrink-0">
+                        <svg class="w-5 h-5 translate-x-[1px]" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             TOAST NOTIFICATION
+        ========================================== -->
+        <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 bg-gray-900/95 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl z-50 whitespace-nowrap max-w-[90vw] truncate"></div>
+
+        <!-- ==========================================
+             MODAL 0: FIRST-TIME WELCOME / PROFILE SETUP
+        ========================================== -->
+        <div id="welcomeModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-[#233138] rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+                <div class="text-center">
+                    <div class="w-14 h-14 mx-auto rounded-full bg-wa-accent/15 text-wa-accent flex items-center justify-center mb-2">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                        </svg>
+                    </div>
+                    <h2 class="text-xl font-bold text-gray-800 dark:text-gray-100">Welcome to WhatsApp Live AI</h2>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Set up your profile & unique ID to chat locally or live with friends.</p>
+                </div>
+
+                <div class="flex flex-col items-center">
+                    <div id="welcomeDpPreview" class="w-20 h-20 rounded-full bg-emerald-100 text-wa-headerLight text-2xl font-bold flex items-center justify-center overflow-hidden border-2 border-wa-accent/40 cursor-pointer">
+                        +
+                    </div>
+                    <input id="welcomeDpInput" type="file" accept="image/*" class="hidden">
+                    <button id="welcomePickDpBtn" type="button" class="mt-1.5 text-xs font-semibold text-wa-accent hover:underline">Upload Profile Photo (DP)</button>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Your Display Name *</label>
+                        <input id="welcomeNameInput" type="text" placeholder="e.g., Rahul, Priya..." class="w-full px-3 py-2 rounded-xl bg-wa-inputLight dark:bg-wa-sidebarDark text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-wa-accent">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Unique User ID / Phone Number *</label>
+                        <input id="welcomeUserIdInput" type="text" placeholder="e.g., 9876543210 or rahul_01" class="w-full px-3 py-2 rounded-xl bg-wa-inputLight dark:bg-wa-sidebarDark text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-wa-accent">
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Friends will add this exact ID/Phone to chat with you live.</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">About</label>
+                        <input id="welcomeAboutInput" type="text" value="Hey there! I am using WhatsApp Live AI." class="w-full px-3 py-2 rounded-xl bg-wa-inputLight dark:bg-wa-sidebarDark text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-wa-accent">
+                    </div>
+                </div>
+
+                <button id="welcomeStartBtn" class="w-full py-2.5 rounded-xl bg-wa-accent hover:bg-wa-accentHover text-white font-semibold text-sm shadow-md transition-colors">
+                    Start Chatting
+                </button>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             MODAL 1: LIVE SETUP (FIREBASE & AI KEY)
+        ========================================== -->
+        <div id="liveSetupModal" class="hidden fixed inset-0 bg-black/55 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-[#233138] rounded-2xl shadow-2xl max-w-lg w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+                <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-full bg-wa-accent/15 text-wa-accent flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path>
+                            </svg>
+                        </span>
+                        <div>
+                            <h3 class="text-base font-bold text-gray-800 dark:text-gray-100">Live Setup (Firebase & AI Key)</h3>
+                            <p class="text-[11px] text-gray-500 dark:text-gray-400">Connect Firebase Realtime Database for 2-person live chat</p>
+                        </div>
+                    </div>
+                    <button id="closeLiveSetupBtn" class="p-1 text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Connection Status Banner -->
+                <div id="setupStatusBanner" class="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-200">
+                    Currently running in <strong>Local Mode</strong>. Paste your Firebase Config below to enable real-time syncing across devices.
+                </div>
+
+                <!-- Firebase Config Textarea -->
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-200">Firebase Config (JS Object or JSON)</label>
+                    <textarea id="firebaseConfigInput" rows="6" placeholder='{
+  apiKey: "AIzaSy...",
+  authDomain: "your-app.firebaseapp.com",
+  databaseURL: "https://your-app-default-rtdb.firebaseio.com",
+  projectId: "your-app",
+  appId: "1:123456:web:abcdef"
+}' class="w-full p-3 rounded-xl bg-wa-inputLight dark:bg-wa-sidebarDark text-xs font-mono text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-wa-accent"></textarea>
+                    <p class="text-[11px] text-gray-500 dark:text-gray-400">Make sure <strong>databaseURL</strong> is included (created when you enable Realtime Database).</p>
+                </div>
+
+                <!-- Optional Gemini API Key -->
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-200">Gemini API Key (Optional - for external hosting)</label>
+                    <input id="geminiKeyInput" type="password" placeholder="Paste Gemini API Key (optional in preview)" class="w-full px-3 py-2 rounded-xl bg-wa-inputLight dark:bg-wa-sidebarDark text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-wa-accent">
+                    <p class="text-[11px] text-gray-500 dark:text-gray-400">Needed only if you host this file on Netlify / GitHub Pages and want AI replies there.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <button id="disconnectLiveBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors">
+                        Disconnect / Reset
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button id="cancelLiveSetupBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">Cancel</button>
+                        <button id="saveLiveSetupBtn" type="button" class="px-5 py-2 rounded-xl text-xs font-semibold bg-wa-accent hover:bg-wa-accentHover text-white shadow-sm">
+                            Save & Connect Live
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             DRAWER 1: MY PROFILE & DP EDITOR
+        ========================================== -->
+        <div id="profileDrawer" class="hidden absolute inset-0 bg-black/40 z-40 flex">
+            <div class="w-full max-w-[360px] bg-white dark:bg-wa-sidebarDark h-full shadow-2xl flex flex-col">
+                <div class="bg-wa-headerLight dark:bg-wa-headerDark text-white px-4 py-4 flex items-center gap-3">
+                    <button id="closeProfileDrawerBtn" class="p-1 rounded-full hover:bg-white/15">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                    </button>
+                    <h3 class="font-semibold text-base">My Profile</h3>
+                </div>
+                <div class="p-5 flex-1 overflow-y-auto space-y-5">
+                    <!-- DP Upload -->
+                    <div class="flex flex-col items-center">
+                        <div class="relative group cursor-pointer" id="myDpClickArea">
+                            <div id="profileDrawerAvatar" class="w-32 h-32 rounded-full bg-emerald-100 text-wa-headerLight text-3xl font-bold flex items-center justify-center overflow-hidden border-4 border-wa-accent/30 shadow-md"></div>
+                            <div class="absolute inset-0 bg-black/45 rounded-full flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                                <span class="text-xs font-medium">Change DP</span>
+                            </div>
+                        </div>
+                        <input id="myDpFileInput" type="file" accept="image/*" class="hidden">
+                        <button id="changeMyDpBtn" class="mt-2.5 text-xs font-medium text-wa-accent hover:underline">Upload New Photo</button>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-wa-accent mb-1">Display Name</label>
+                            <input id="profileNameInput" type="text" class="w-full px-3 py-2 rounded-xl bg-wa-inputLight dark:bg-wa-headerDark text-gray-800 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-wa-accent">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-wa-accent mb-1">My Unique ID / Phone</label>
+                            <div class="flex gap-1.5">
+                                <input id="profileUserIdInput" type="text" class="flex-1 px-3 py-2 rounded-xl bg-wa-inputLight dark:bg-wa-headerDark text-gray-800 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-wa-accent">
+                                <button id="copyMyIdBtn" type="button" title="Copy ID" class="px-3 py-2 rounded-xl bg-wa-accent/15 text-wa-accent hover:bg-wa-accent hover:text-white text-xs font-semibold transition-colors">Copy</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-wa-accent mb-1">About</label>
+                            <input id="profileAboutInput" type="text" class="w-full px-3 py-2 rounded-xl bg-wa-inputLight dark:bg-wa-headerDark text-gray-800 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-wa-accent">
+                        </div>
+                        <button id="saveProfileBtn" class="w-full py-2.5 rounded-xl bg-wa-accent hover:bg-wa-accentHover text-white font-semibold text-sm shadow-sm transition-colors">
+                            Save Profile
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="flex-1" id="profileDrawerBackdrop"></div>
+        </div>
+
+        <!-- ==========================================
+             DRAWER 2: CONTACT INFO & SHARED FILES
+        ========================================== -->
+        <div id="contactInfoDrawer" class="hidden absolute inset-0 bg-black/40 z-40 flex justify-end">
+            <div class="flex-1" id="contactInfoBackdrop"></div>
+            <div class="w-full max-w-[360px] bg-white dark:bg-wa-sidebarDark h-full shadow-2xl flex flex-col">
+                <div class="bg-wa-headerLight dark:bg-wa-headerDark text-white px-4 py-4 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <button id="closeContactInfoBtn" class="p-1 rounded-full hover:bg-white/15">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                        <h3 class="font-semibold text-base">Contact Info</h3>
+                    </div>
+                    <button id="editActiveContactBtn" class="text-xs font-medium bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg transition-colors">Edit</button>
+                </div>
+
+                <div class="p-5 flex-1 overflow-y-auto space-y-5">
+                    <div class="flex flex-col items-center text-center">
+                        <div class="relative group cursor-pointer" id="contactInfoDpArea">
+                            <div id="contactInfoAvatar" class="w-28 h-28 rounded-full bg-emerald-100 text-wa-headerLight text-3xl font-bold flex items-center justify-center overflow-hidden border-4 border-wa-accent/30 shadow-md"></div>
+                            <div class="absolute inset-0 bg-black/45 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity text-xs font-medium">Change DP</div>
+                        </div>
+                        <input id="contactInfoDpInput" type="file" accept="image/*" class="hidden">
+                        <h4 id="contactInfoName" class="mt-3 text-lg font-bold text-gray-800 dark:text-gray-100"></h4>
+                        <p id="contactInfoPhone" class="text-xs text-gray-500 dark:text-gray-400 font-mono"></p>
+                    </div>
+
+                    <div class="bg-wa-inputLight dark:bg-wa-headerDark p-3.5 rounded-xl space-y-2">
+                        <div>
+                            <span class="text-[11px] font-semibold uppercase text-wa-accent">About</span>
+                            <p id="contactInfoAbout" class="text-sm text-gray-700 dark:text-gray-200"></p>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-semibold uppercase text-wa-accent">AI Persona</span>
+                            <p id="contactInfoPersona" class="text-xs text-gray-600 dark:text-gray-300"></p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h5 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Shared Files & Media</h5>
+                        <div id="contactSharedFilesList" class="space-y-2 max-h-56 overflow-y-auto"></div>
+                    </div>
+
+                    <div class="pt-2 border-t border-gray-200 dark:border-wa-borderDark space-y-2">
+                        <button id="infoClearChatBtn" class="w-full py-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40 text-sm font-medium transition-colors">Clear Chat Messages</button>
+                        <button id="infoDeleteContactBtn" class="w-full py-2.5 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 text-sm font-medium transition-colors">Delete Contact</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             MODAL 2: ADD / EDIT CONTACT
+        ========================================== -->
+        <div id="contactModal" class="hidden absolute inset-0 bg-black/50 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-[#233138] rounded-2xl shadow-2xl max-w-md w-full p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 id="contactModalTitle" class="text-lg font-bold text-gray-800 dark:text-gray-100">Add New Contact</h3>
+                    <button id="closeContactModalBtn" class="p-1 text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <div id="modalContactDpPreview" class="w-16 h-16 rounded-full bg-emerald-100 text-wa-headerLight font-bold text-xl flex items-center justify-center overflow-hidden shrink-0 border-2 border-wa-accent/30">+</div>
+                    <div class="flex-1">
+                        <input id="modalContactDpInput" type="file" accept="image/*" class="hidden">
+                        <button id="modalPickDpBtn" type="button" class="px-3 py-1.5 rounded-lg bg-wa-inputLight dark:bg-wa-sidebarDark text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">Upload Contact DP</button>
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Auto-synced if connected to Firebase.</p>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Name *</label>
+                        <input id="modalContactName" type="text" placeholder="e.g., Friend's Name" class="w-full px-3 py-2 rounded-xl bg-wa-inputLight dark:bg-wa-sidebarDark text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-wa-accent">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Phone Number / Unique User ID *</label>
+                        <input id="modalContactPhone" type="text" placeholder="e.g., 9876543210 or priya_01" class="w-full px-3 py-2 rounded-xl bg-wa-inputLight dark:bg-wa-sidebarDark text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-wa-accent">
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Use your friend's exact User ID / Phone for Live Sync.</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">About</label>
+                        <input id="modalContactAbout" type="text" placeholder="Hey there! I am using WhatsApp." class="w-full px-3 py-2 rounded-xl bg-wa-inputLight dark:bg-wa-sidebarDark text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-wa-accent">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">AI Persona (Optional)</label>
+                        <input id="modalContactPersona" type="text" placeholder="e.g., Helpful Friend, Coding Tutor" class="w-full px-3 py-2 rounded-xl bg-wa-inputLight dark:bg-wa-sidebarDark text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-wa-accent">
+                    </div>
+                    <label class="flex items-center gap-2 cursor-pointer pt-1">
+                        <input id="modalContactAiToggle" type="checkbox" class="accent-wa-accent w-4 h-4">
+                        <span class="text-xs font-medium text-gray-700 dark:text-gray-200">Enable AI Auto-Reply (keep OFF for real friends)</span>
+                    </label>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button id="cancelContactModalBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">Cancel</button>
+                    <button id="saveContactModalBtn" class="px-5 py-2 rounded-xl text-sm font-semibold bg-wa-accent hover:bg-wa-accentHover text-white shadow-sm">Save Contact</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             MODAL 3: CREATE STATUS
+        ========================================== -->
+        <div id="createStatusModal" class="hidden absolute inset-0 bg-black/50 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-[#233138] rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+                <div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-200 dark:border-gray-700">
+                    <h3 class="text-base font-bold text-gray-800 dark:text-gray-100">Create Status</h3>
+                    <button id="closeCreateStatusBtn" class="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="flex border-b border-gray-200 dark:border-gray-700 text-xs font-semibold">
+                    <button id="statusModeTextBtn" class="flex-1 py-2.5 text-wa-accent border-b-2 border-wa-accent">Text Status</button>
+                    <button id="statusModePhotoBtn" class="flex-1 py-2.5 text-gray-500 dark:text-gray-400 border-b-2 border-transparent">Photo Status</button>
+                </div>
+
+                <div id="statusTextPanel" class="p-4 space-y-3">
+                    <div id="statusTextPreviewBox" class="w-full h-56 rounded-xl flex items-center justify-center p-5 transition-colors duration-200" style="background-color: #075E54;">
+                        <textarea id="statusTextInput" rows="4" placeholder="Type a status..." class="w-full bg-transparent text-white placeholder-white/70 text-center text-xl font-semibold resize-none focus:outline-none"></textarea>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <button id="cycleStatusColorBtn" type="button" class="px-3 py-1.5 rounded-lg bg-wa-inputLight dark:bg-wa-sidebarDark text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700">🎨 Change Color</button>
+                        <button id="postTextStatusBtn" type="button" class="px-5 py-2 rounded-xl bg-wa-accent hover:bg-wa-accentHover text-white text-sm font-semibold shadow-sm">Post Status</button>
+                    </div>
+                </div>
+
+                <div id="statusPhotoPanel" class="hidden p-4 space-y-3">
+                    <input id="statusPhotoInput" type="file" accept="image/*" class="hidden">
+                    <div id="statusPhotoDropArea" class="w-full h-56 rounded-xl bg-wa-inputLight dark:bg-wa-sidebarDark border-2 border-dashed border-gray-300 dark:border-gray-600 flex flex-col items-center justify-center cursor-pointer overflow-hidden relative">
+                        <img id="statusPhotoPreviewImg" class="hidden w-full h-full object-contain bg-black">
+                        <div id="statusPhotoPlaceholder" class="text-center p-4">
+                            <svg class="w-10 h-10 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            <p class="text-sm font-medium text-gray-600 dark:text-gray-300">Click to select a photo</p>
+                        </div>
+                    </div>
+                    <input id="statusPhotoCaption" type="text" placeholder="Add a caption (optional)..." class="w-full px-3 py-2 rounded-xl bg-wa-inputLight dark:bg-wa-sidebarDark text-sm text-gray-800 dark:text-gray-100 focus:outline-none">
+                    <div class="flex justify-end">
+                        <button id="postPhotoStatusBtn" type="button" class="px-5 py-2 rounded-xl bg-wa-accent hover:bg-wa-accentHover text-white text-sm font-semibold shadow-sm">Post Photo Status</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             MODAL 4: FULLSCREEN STATUS VIEWER
+        ========================================== -->
+        <div id="statusViewerModal" class="hidden fixed inset-0 bg-black z-50 flex flex-col select-none">
+            <div id="statusProgressBars" class="flex gap-1.5 px-3 pt-3 z-20"></div>
+            <div class="flex items-center justify-between px-4 py-3 text-white z-20">
+                <div class="flex items-center gap-3">
+                    <div id="viewerOwnerAvatar" class="w-10 h-10 rounded-full bg-emerald-600 flex items-center justify-center font-bold overflow-hidden border border-white/30"></div>
+                    <div>
+                        <p id="viewerOwnerName" class="font-semibold text-sm leading-tight"></p>
+                        <p id="viewerTimestamp" class="text-xs text-white/75"></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="deleteCurrentStatusBtn" title="Delete Status" class="hidden p-2 rounded-full hover:bg-white/15 text-red-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                    </button>
+                    <button id="closeStatusViewerBtn" class="p-2 rounded-full hover:bg-white/15">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div id="statusViewerBody" class="flex-1 flex items-center justify-center relative overflow-hidden px-6">
+                <button id="statusPrevBtn" class="absolute left-2 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/30 hover:bg-black/50 text-white z-20">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                </button>
+                <button id="statusNextBtn" class="absolute right-2 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/30 hover:bg-black/50 text-white z-20">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+                <div id="statusViewerContent" class="max-w-2xl w-full h-full flex items-center justify-center"></div>
+            </div>
+            <div id="statusViewerCaptionWrap" class="hidden px-6 py-4 bg-black/60 text-white text-center text-sm z-20">
+                <p id="statusViewerCaption"></p>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             MODAL 5: IMAGE LIGHTBOX
+        ========================================== -->
+        <div id="imageLightboxModal" class="hidden fixed inset-0 bg-black/90 z-50 flex flex-col">
+            <div class="flex items-center justify-between px-4 py-3 text-white">
+                <span id="lightboxFileName" class="text-sm font-medium truncate"></span>
+                <div class="flex items-center gap-2">
+                    <button id="lightboxDownloadBtn" class="px-3 py-1.5 rounded-lg bg-wa-accent hover:bg-wa-accentHover text-xs font-semibold flex items-center gap-1.5">Download</button>
+                    <button id="closeLightboxBtn" class="p-2 rounded-full hover:bg-white/15">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="flex-1 flex items-center justify-center p-4 overflow-hidden">
+                <img id="lightboxImg" class="max-w-full max-h-full object-contain rounded-lg shadow-2xl">
+            </div>
+        </div>
+
+        <!-- ==========================================
+             MODAL 6: CONFIRMATION DIALOG
+        ========================================== -->
+        <div id="confirmModal" class="hidden absolute inset-0 bg-black/50 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-[#233138] rounded-2xl shadow-2xl max-w-xs w-full p-5 text-center">
+                <h3 id="confirmModalTitle" class="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-2">Confirm</h3>
+                <p id="confirmModalDesc" class="text-sm text-gray-500 dark:text-gray-400 mb-5"></p>
+                <div class="flex items-center justify-end gap-2">
+                    <button id="confirmCancelBtn" class="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl">Cancel</button>
+                    <button id="confirmOkBtn" class="px-4 py-2 text-sm font-medium bg-red-500 hover:bg-red-600 text-white rounded-xl shadow-sm">Confirm</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. INDEXEDDB LOCAL STORAGE LAYER
+        // ==========================================
+        const DB_NAME = 'WhatsAppLiveAI_DB_v2';
+        const DB_VERSION = 1;
+        let idb = null;
+
+        function openIDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains('profile')) database.createObjectStore('profile', { keyPath: 'id' });
+                    if (!database.objectStoreNames.contains('contacts')) database.createObjectStore('contacts', { keyPath: 'id' });
+                    if (!database.objectStoreNames.contains('messages')) {
+                        const s = database.createObjectStore('messages', { keyPath: 'id' });
+                        s.createIndex('contactId', 'contactId', { unique: false });
+                    }
+                    if (!database.objectStoreNames.contains('statuses')) database.createObjectStore('statuses', { keyPath: 'id' });
+                };
+                req.onsuccess = (e) => { idb = e.target.result; resolve(idb); };
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        const idbPut = (store, item) => new Promise((res, rej) => {
+            const tx = idb.transaction(store, 'readwrite');
+            tx.objectStore(store).put(item);
+            tx.oncomplete = () => res();
+            tx.onerror = (e) => rej(e.target.error);
+        });
+        const idbGet = (store, key) => new Promise((res, rej) => {
+            const tx = idb.transaction(store, 'readonly');
+            const req = tx.objectStore(store).get(key);
+            req.onsuccess = () => res(req.result);
+            req.onerror = (e) => rej(e.target.error);
+        });
+        const idbGetAll = (store) => new Promise((res, rej) => {
+            const tx = idb.transaction(store, 'readonly');
+            const req = tx.objectStore(store).getAll();
+            req.onsuccess = () => res(req.result || []);
+            req.onerror = (e) => rej(e.target.error);
+        });
+        const idbDelete = (store, key) => new Promise((res, rej) => {
+            const tx = idb.transaction(store, 'readwrite');
+            tx.objectStore(store).delete(key);
+            tx.oncomplete = () => res();
+            tx.onerror = (e) => rej(e.target.error);
+        });
+        const idbGetMsgs = (contactId) => new Promise((res, rej) => {
+            const tx = idb.transaction('messages', 'readonly');
+            const req = tx.objectStore('messages').index('contactId').getAll(contactId);
+            req.onsuccess = () => res((req.result || []).sort((a, b) => a.timestamp - b.timestamp));
+            req.onerror = (e) => rej(e.target.error);
+        });
+
+        // ==========================================
+        // 2. APP STATE & FIREBASE CONFIG
+        // ==========================================
+        const LS_FB_CONFIG = 'wa_live_firebase_config';
+        const LS_GEMINI_KEY = 'wa_live_gemini_key';
+        const LS_FB_DISCONNECTED = 'wa_live_firebase_disconnected';
+
+        // Built-in default Firebase project (passapp-71b4a)
+        const DEFAULT_PROJECT_ID = 'passapp-71b4a';
+        const DEFAULT_RTDB_CANDIDATES = [
+            'https://passapp-71b4a-default-rtdb.firebaseio.com',
+            'https://passapp-71b4a-default-rtdb.asia-southeast1.firebasedatabase.app',
+            'https://passapp-71b4a-default-rtdb.europe-west1.firebasedatabase.app'
+        ];
+
+        async function resolveDefaultFirebaseConfig() {
+            for (const baseUrl of DEFAULT_RTDB_CANDIDATES) {
+                try {
+                    const res = await fetch(`${baseUrl}/.json?shallow=true`);
+                    if (res.status !== 404) {
+                        return { projectId: DEFAULT_PROJECT_ID, databaseURL: baseUrl };
+                    }
+                } catch (_) {}
+            }
+            return { projectId: DEFAULT_PROJECT_ID, databaseURL: DEFAULT_RTDB_CANDIDATES[0] };
+        }
+
+        let rtdb = null; // Firebase Realtime Database reference
+        let isLiveMode = false;
+        let activeRoomRef = null;
+        let statusesRef = null;
+
+        let myProfile = {
+            id: 'me',
+            userId: '',
+            name: 'You',
+            about: 'Hey there! I am using WhatsApp Live AI.',
+            dpDataUrl: '',
+            language: 'Auto-Detect',
+            theme: 'light',
+            setupDone: false
+        };
+
+        let contacts = [];
+        let activeContactId = null;
+        let activeMessages = [];
+        let statuses = [];
+        let replyingTo = null;
+        let isWaitingForAI = false;
+
+        let editingContactId = null;
+        let tempModalDpDataUrl = '';
+        let tempWelcomeDpDataUrl = '';
+        let tempStatusPhotoDataUrl = '';
+
+        // Status Viewer
+        const STATUS_COLORS = ['#075E54', '#128C7E', '#6B21A8', '#BE123C', '#1D4ED8', '#B45309', '#0F172A', '#047857'];
+        let currentStatusColorIdx = 0;
+        let viewerQueue = [];
+        let viewerIndex = 0;
+        let viewerTimer = null;
+        let viewerProgress = 0;
+        let viewerPaused = false;
+
+        let confirmCallback = null;
+        let lightboxDownloadTarget = null;
+
+        const $ = (id) => document.getElementById(id);
+
+        // ==========================================
+        // 3. UTILITIES & IMAGE COMPRESSION
+        // ==========================================
+        function sanitizeKey(str) {
+            return String(str || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+        }
+
+        function getDeterministicRoomId(idA, idB) {
+            return [sanitizeKey(idA), sanitizeKey(idB)].sort().join('__');
+        }
+
+        function formatTime(ts) {
+            return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function formatFileSize(bytes) {
+            if (!bytes) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function getInitials(name) {
+            if (!name) return '?';
+            const parts = name.trim().split(/\s+/);
+            return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function renderAvatarHTML(dpDataUrl, name) {
+            if (dpDataUrl) return `<img src="${dpDataUrl}" alt="${escapeHtml(name)}" class="w-full h-full object-cover">`;
+            return `<span>${escapeHtml(getInitials(name))}</span>`;
+        }
+
+        function formatMarkdown(text) {
+            let html = escapeHtml(text);
+            html = html.replace(/```([\s\S]*?)```/g, (m, c) => `<pre><code>${c.trim()}</code></pre>`);
+            html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+            html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            html = html.replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '<em>$1</em>');
+            html = html.replace(/\n/g, '<br>');
+            return html;
+        }
+
+        // Compress image via Canvas to keep DP / Status / Chat photos lightweight for Firebase
+        function compressImageFile(file, maxDim = 900, quality = 0.72) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width, h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w; canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function readFileAsDataURL(file) {
+            return new Promise((resolve, reject) => {
+                const r = new FileReader();
+                r.onload = () => resolve(r.result);
+                r.onerror = reject;
+                r.readAsDataURL(file);
+            });
+        }
+
+        function showToast(msg) {
+            const t = $('toast');
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            clearTimeout(t._timer);
+            t._timer = setTimeout(() => t.classList.add('hidden'), 2800);
+        }
+
+        function openConfirmModal(title, desc, onConfirm) {
+            $('confirmModalTitle').textContent = title;
+            $('confirmModalDesc').textContent = desc;
+            confirmCallback = onConfirm;
+            $('confirmModal').classList.remove('hidden');
+        }
+
+        function downloadFileSource(fileObj) {
+            const a = document.createElement('a');
+            if (fileObj.dataUrl) {
+                a.href = fileObj.dataUrl;
+            } else if (fileObj.blob) {
+                a.href = URL.createObjectURL(fileObj.blob);
+            } else return;
+            a.download = fileObj.name || 'download';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast(`Downloading ${fileObj.name}...`);
+        }
+
+        // Forgiving Firebase Config Parser (handles JS object literal, const assignment, or JSON)
+        function parseFirebaseConfigText(raw) {
+            let text = raw.trim();
+            if (!text) return null;
+            // Extract inside outermost { ... }
+            const start = text.indexOf('{');
+            const end = text.lastIndexOf('}');
+            if (start === -1 || end === -1 || end <= start) throw new Error('Invalid config format');
+            text = text.slice(start, end + 1);
+            try {
+                return JSON.parse(text);
+            } catch (_) {
+                // Convert JS object literal to JSON
+                const jsonified = text
+                    .replace(/\/\/.*$/gm, '')
+                    .replace(/\/\*[\s\S]*?\*\//g, '')
+                    .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+                    .replace(/'/g, '"')
+                    .replace(/,\s*}/g, '}');
+                return JSON.parse(jsonified);
+            }
+        }
+
+        // ==========================================
+        // 4. FIREBASE REALTIME DATABASE SYNC
+        // ==========================================
+        function connectFirebase(configObj, silent = false) {
+            try {
+                if (!configObj || !configObj.databaseURL) {
+                    throw new Error('Missing databaseURL in Firebase config');
+                }
+                // Re-initialize cleanly if already initialized
+                if (firebase.apps && firebase.apps.length > 0) {
+                    firebase.apps.forEach(a => { try { a.delete(); } catch (_) {} });
+                }
+                const app = firebase.initializeApp(configObj);
+                rtdb = app.database();
+                isLiveMode = true;
+                updateSyncBadgeUI();
+
+                // Sync my profile to /users/{myUserId}
+                syncMyProfileToFirebase();
+
+                // Listen to live statuses
+                attachLiveStatusesListener();
+
+                // Sync contacts' live profiles
+                contacts.forEach(c => watchContactProfileLive(c));
+
+                // Re-attach active chat room if open
+                if (activeContactId) selectContact(activeContactId);
+
+                if (!silent) showToast('Connected to Firebase Live Sync! 🟢');
+                return true;
+            } catch (err) {
+                isLiveMode = false;
+                rtdb = null;
+                updateSyncBadgeUI();
+                if (!silent) showToast('Firebase connection failed: ' + err.message);
+                return false;
+            }
+        }
+
+        function disconnectFirebase() {
+            if (activeRoomRef) { activeRoomRef.off(); activeRoomRef = null; }
+            if (statusesRef) { statusesRef.off(); statusesRef = null; }
+            if (firebase.apps && firebase.apps.length > 0) {
+                firebase.apps.forEach(a => { try { a.delete(); } catch (_) {} });
+            }
+            rtdb = null;
+            isLiveMode = false;
+            localStorage.removeItem(LS_FB_CONFIG);
+            localStorage.removeItem(LS_GEMINI_KEY);
+            localStorage.setItem(LS_FB_DISCONNECTED, '1');
+            updateSyncBadgeUI();
+            if (activeContactId) selectContact(activeContactId);
+            loadLocalStatuses();
+            showToast('Disconnected. Switched to Local Mode.');
+        }
+
+        function updateSyncBadgeUI() {
+            const dot = $('syncDot');
+            const label = $('syncLabel');
+            const banner = $('setupStatusBanner');
+            if (isLiveMode) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-300 animate-pulse';
+                label.textContent = 'Live Sync';
+                banner.className = 'p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/50 text-xs text-emerald-800 dark:text-emerald-200';
+                banner.innerHTML = `<strong>Connected to Firebase Live Sync!</strong> Your ID: <code class="font-mono font-bold">${escapeHtml(myProfile.userId)}</code>. Share this ID with friends.`;
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-300';
+                label.textContent = 'Local Mode';
+                banner.className = 'p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-200';
+                banner.innerHTML = 'Currently running in <strong>Local Mode</strong>. Paste your Firebase Config below to enable real-time 2-person chat.';
+            }
+        }
+
+        function syncMyProfileToFirebase() {
+            if (!isLiveMode || !rtdb || !myProfile.userId) return;
+            const key = sanitizeKey(myProfile.userId);
+            rtdb.ref(`users/${key}`).set({
+                userId: myProfile.userId,
+                name: myProfile.name,
+                about: myProfile.about,
+                dpDataUrl: myProfile.dpDataUrl || '',
+                lastSeen: Date.now()
+            }).catch(() => {});
+        }
+
+        function watchContactProfileLive(contact) {
+            if (!isLiveMode || !rtdb || !contact.phone || contact.isBuiltIn) return;
+            const key = sanitizeKey(contact.phone);
+            rtdb.ref(`users/${key}`).on('value', async (snap) => {
+                const data = snap.val();
+                if (!data) return;
+                let changed = false;
+                if (data.dpDataUrl && data.dpDataUrl !== contact.dpDataUrl) { contact.dpDataUrl = data.dpDataUrl; changed = true; }
+                if (data.about && data.about !== contact.about) { contact.about = data.about; changed = true; }
+                if (changed) {
+                    await idbPut('contacts', contact);
+                    renderContactsList($('contactSearchInput').value);
+                    if (activeContactId === contact.id) {
+                        $('activeContactAvatar').innerHTML = renderAvatarHTML(contact.dpDataUrl, contact.name);
+                    }
+                }
+            });
+        }
+
+        function attachLiveStatusesListener() {
+            if (!isLiveMode || !rtdb) return;
+            if (statusesRef) statusesRef.off();
+            statusesRef = rtdb.ref('statuses');
+            statusesRef.on('value', (snap) => {
+                const val = snap.val() || {};
+                statuses = Object.values(val).sort((a, b) => a.timestamp - b.timestamp);
+                renderStatusList();
+            });
+        }
+
+        async function loadLocalStatuses() {
+            statuses = await idbGetAll('statuses');
+            renderStatusList();
+        }
+
+        // ==========================================
+        // 5. INITIALIZATION & SEEDING
+        // ==========================================
+        async function initApp() {
+            await openIDB();
+
+            const savedProfile = await idbGet('profile', 'me');
+            if (savedProfile) {
+                myProfile = { ...myProfile, ...savedProfile };
+            } else {
+                myProfile.userId = 'user_' + Math.floor(1000 + Math.random() * 9000);
+                await idbPut('profile', myProfile);
+            }
+
+            applyTheme(myProfile.theme);
+            $('languageSelect').value = myProfile.language || 'Auto-Detect';
+            renderMyProfileUI();
+
+            contacts = await idbGetAll('contacts');
+            if (contacts.length === 0) {
+                await seedStarterData();
+                contacts = await idbGetAll('contacts');
+            }
+
+            await loadLocalStatuses();
+            renderContactsList();
+            initEmojiPicker();
+            setupEventListeners();
+            setupVoiceInput();
+
+            const savedKey = localStorage.getItem(LS_GEMINI_KEY);
+            if (savedKey) $('geminiKeyInput').value = savedKey;
+
+            // Show first-time welcome/login modal immediately if setup not done
+            if (!myProfile.setupDone) {
+                $('welcomeNameInput').value = myProfile.name === 'You' ? '' : myProfile.name;
+                $('welcomeUserIdInput').value = myProfile.userId;
+                $('welcomeModal').classList.remove('hidden');
+            }
+
+            if (window.innerWidth >= 768 && contacts.length > 0) {
+                selectContact(contacts[0].id);
+            } else {
+                $('emptyChatState').classList.remove('hidden');
+                $('emptyChatState').classList.add('flex');
+                $('activeChatWrapper').classList.add('hidden');
+            }
+
+            // Auto-connect Firebase in background (custom saved config OR built-in passapp-71b4a project)
+            const savedFbRaw = localStorage.getItem(LS_FB_CONFIG);
+            const manuallyDisconnected = localStorage.getItem(LS_FB_DISCONNECTED) === '1';
+            if (savedFbRaw) {
+                try {
+                    const parsed = JSON.parse(savedFbRaw);
+                    $('firebaseConfigInput').value = JSON.stringify(parsed, null, 2);
+                    connectFirebase(parsed, true);
+                } catch (_) {}
+            } else if (!manuallyDisconnected) {
+                resolveDefaultFirebaseConfig().then((defaultCfg) => {
+                    $('firebaseConfigInput').value = JSON.stringify(defaultCfg, null, 2);
+                    connectFirebase(defaultCfg, true);
+                }).catch(() => {});
+            }
+        }
+
+        async function seedStarterData() {
+            const now = Date.now();
+            const timeStr = formatTime(now);
+
+            const aiDost = {
+                id: 'contact_ai_dost',
+                name: 'AI Dost',
+                phone: 'ai_dost',
+                about: 'Multi-language AI Chatbot 🤖',
+                dpDataUrl: '',
+                persona: 'Friendly, smart, witty best friend and AI assistant',
+                aiAutoReply: true,
+                isBuiltIn: true,
+                createdAt: now,
+                lastMsgText: 'নমস্কার! 👋 যেকোনো ভাষায় কথা বলো বা ফাইল শেয়ার করো!',
+                lastMsgTime: timeStr,
+                lastMsgTimestamp: now
+            };
+
+            const savedNotes = {
+                id: 'contact_notes',
+                name: 'Saved Notes',
+                phone: 'saved_notes',
+                about: 'Save your personal notes & files here 📝',
+                dpDataUrl: '',
+                persona: 'Personal notebook',
+                aiAutoReply: false,
+                isBuiltIn: true,
+                createdAt: now - 1000,
+                lastMsgText: 'Save any text, images, PDFs or files here.',
+                lastMsgTime: timeStr,
+                lastMsgTimestamp: now - 1000
+            };
+
+            await idbPut('contacts', aiDost);
+            await idbPut('contacts', savedNotes);
+
+            await idbPut('messages', {
+                id: 'msg_welcome_1',
+                contactId: aiDost.id,
+                senderId: 'ai_dost',
+                role: 'model',
+                text: 'নমস্কার! 👋 আমি তোমার **AI Dost**।\n\nতুমি বাংলা, Banglish, Hindi, English—যেকোনো ভাষায় চ্যাট করতে পারো। আর ওপরের **Cloud আইকনে** ক্লিক করে Firebase বসালে তোমার বন্ধুর সাথে আসল WhatsApp-এর মতো লাইভ চ্যাটও করতে পারবে!',
+                time: timeStr,
+                timestamp: now
+            });
+
+            await idbPut('statuses', {
+                id: 'status_sample_1',
+                ownerId: 'ai_dost',
+                ownerName: 'AI Dost',
+                ownerDp: '',
+                type: 'text',
+                text: 'Welcome to WhatsApp Live AI! 🚀\nTap "+ Add" to post your Photo or Text Status.',
+                bgColor: '#075E54',
+                timestamp: now
+            });
+        }
+
+        // ==========================================
+        // 6. THEME & PROFILE UI
+        // ==========================================
+        function applyTheme(theme) {
+            const isDark = theme === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
+            $('sunIcon').classList.toggle('hidden', !isDark);
+            $('moonIcon').classList.toggle('hidden', isDark);
+        }
+
+        function renderMyProfileUI() {
+            $('myHeaderAvatar').innerHTML = renderAvatarHTML(myProfile.dpDataUrl, myProfile.name);
+            $('myHeaderName').textContent = myProfile.name;
+            $('profileDrawerAvatar').innerHTML = renderAvatarHTML(myProfile.dpDataUrl, myProfile.name);
+            $('profileNameInput').value = myProfile.name;
+            $('profileUserIdInput').value = myProfile.userId;
+            $('profileAboutInput').value = myProfile.about;
+            $('myStatusAvatarWrap').innerHTML = renderAvatarHTML(myProfile.dpDataUrl, myProfile.name);
+            updateSyncBadgeUI();
+        }
+
+        // ==========================================
+        // 7. CONTACTS LIST & CHAT SELECTION
+        // ==========================================
+        function renderContactsList(filterQuery = '') {
+            const container = $('chatsListView');
+            container.innerHTML = '';
+            const q = filterQuery.trim().toLowerCase();
+            const sorted = [...contacts]
+                .filter(c => !q || c.name.toLowerCase().includes(q) || (c.phone && c.phone.toLowerCase().includes(q)))
+                .sort((a, b) => (b.lastMsgTimestamp || b.createdAt || 0) - (a.lastMsgTimestamp || a.createdAt || 0));
+
+            if (sorted.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-sm text-gray-500 dark:text-gray-400">No contacts found. Click <strong>Add Contact</strong> above.</div>`;
+                return;
+            }
+
+            sorted.forEach(c => {
+                const isActive = c.id === activeContactId;
+                const item = document.createElement('div');
+                item.className = `flex items-center gap-3 px-3.5 py-3 cursor-pointer transition-colors ${
+                    isActive ? 'bg-emerald-50 dark:bg-wa-headerDark' : 'hover:bg-gray-50 dark:hover:bg-wa-headerDark/50'
+                }`;
+                item.innerHTML = `
+                    <div class="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-wa-headerLight dark:text-emerald-300 font-bold flex items-center justify-center overflow-hidden shrink-0">
+                        ${renderAvatarHTML(c.dpDataUrl, c.name)}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="font-semibold text-[15px] text-gray-800 dark:text-gray-100 truncate">${escapeHtml(c.name)}</h4>
+                            <span class="text-[11px] text-gray-400 shrink-0">${escapeHtml(c.lastMsgTime || '')}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 mt-0.5">
+                            <p class="text-xs text-gray-500 dark:text-gray-400 truncate">${escapeHtml(c.lastMsgText || c.about || 'Tap to chat')}</p>
+                            ${c.aiAutoReply
+                                ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-medium shrink-0">AI</span>'
+                                : (isLiveMode && !c.isBuiltIn ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-medium shrink-0">Live</span>' : '')
+                            }
+                        </div>
+                    </div>
+                `;
+                item.addEventListener('click', () => selectContact(c.id));
+                container.appendChild(item);
+            });
+        }
+
+        async function selectContact(contactId) {
+            if (activeRoomRef) { activeRoomRef.off(); activeRoomRef = null; }
+            activeContactId = contactId;
+            const contact = contacts.find(c => c.id === contactId);
+            if (!contact) return;
+
+            cancelReply();
+            $('chatSearchBar').classList.add('hidden');
+            $('chatSearchInput').value = '';
+
+            if (window.innerWidth < 768) {
+                $('sidebarPanel').classList.add('hidden');
+                $('chatPanel').classList.remove('hidden');
+                $('chatPanel').classList.add('flex');
+            }
+
+            $('emptyChatState').classList.add('hidden');
+            $('activeChatWrapper').classList.remove('hidden');
+
+            $('activeContactAvatar').innerHTML = renderAvatarHTML(contact.dpDataUrl, contact.name);
+            $('activeContactName').textContent = contact.name;
+            $('activeContactStatus').textContent = contact.aiAutoReply
+                ? 'Online • AI Active'
+                : (isLiveMode && !contact.isBuiltIn ? `Live Sync • ID: ${contact.phone}` : (contact.phone || 'Online'));
+            updateAiTogglePill(!!contact.aiAutoReply);
+
+            renderContactsList($('contactSearchInput').value);
+
+            const useLive = isLiveMode && rtdb && !contact.isBuiltIn && contact.phone;
+            if (useLive) {
+                const roomId = getDeterministicRoomId(myProfile.userId, contact.phone);
+                activeRoomRef = rtdb.ref(`chats/${roomId}/messages`);
+                activeRoomRef.on('value', (snap) => {
+                    const val = snap.val() || {};
+                    const myIdKey = sanitizeKey(myProfile.userId || 'me');
+                    activeMessages = Object.values(val)
+                        .map(m => ({
+                            ...m,
+                            role: sanitizeKey(m.senderId) === myIdKey ? 'user' : 'model'
+                        }))
+                        .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+                    renderMessages($('chatSearchInput').value);
+                });
+            } else {
+                activeMessages = await idbGetMsgs(contactId);
+                renderMessages();
+            }
+        }
+
+        // ==========================================
+        // 8. MESSAGES RENDERING & FILE CARDS
+        // ==========================================
+        function renderMessages(searchFilter = '') {
+            const container = $('chatContainer');
+            container.innerHTML = '';
+
+            const q = searchFilter.trim().toLowerCase();
+            const list = q
+                ? activeMessages.filter(m =>
+                    (m.text && m.text.toLowerCase().includes(q)) ||
+                    (m.file && m.file.name.toLowerCase().includes(q))
+                )
+                : activeMessages;
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="flex justify-center my-6">
+                        <span class="bg-white/90 dark:bg-[#182229] text-gray-500 dark:text-gray-400 text-xs px-4 py-1.5 rounded-xl shadow-sm">
+                            ${q ? 'No matching messages found.' : 'No messages yet. Say hello! 👋'}
+                        </span>
+                    </div>`;
+                return;
+            }
+
+            list.forEach(msg => container.appendChild(createMessageElement(msg)));
+            scrollToBottom();
+        }
+
+        function createMessageElement(msg) {
+            const isUser = msg.role === 'user';
+            const row = document.createElement('div');
+            row.className = `group flex w-full ${isUser ? 'justify-end' : 'justify-start'}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = `relative max-w-[85%] sm:max-w-[74%] px-3 py-2 rounded-xl shadow-sm text-[14.5px] leading-relaxed break-words ${
+                isUser
+                    ? 'bg-wa-sentLight dark:bg-wa-sentDark text-gray-800 dark:text-gray-100 rounded-tr-none'
+                    : 'bg-wa-recvLight dark:bg-wa-recvDark text-gray-800 dark:text-gray-100 rounded-tl-none'
+            }`;
+
+            // Hover Actions (Reply & Delete)
+            const actionsDiv = document.createElement('div');
+            actionsDiv.className = `absolute -top-3 ${isUser ? 'left-0 -translate-x-2' : 'right-0 translate-x-2'} hidden group-hover:flex items-center gap-1 bg-white dark:bg-[#233138] border border-gray-200 dark:border-gray-700 rounded-full px-1.5 py-0.5 shadow-md z-10`;
+            actionsDiv.innerHTML = `
+                <button class="reply-msg-btn p-1 text-gray-500 hover:text-wa-accent" title="Reply">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>
+                </button>
+                <button class="del-msg-btn p-1 text-gray-500 hover:text-red-500" title="Delete">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                </button>`;
+            actionsDiv.querySelector('.reply-msg-btn').addEventListener('click', () => {
+                const contact = contacts.find(c => c.id === activeContactId);
+                setReply({
+                    id: msg.id,
+                    senderName: isUser ? myProfile.name : (contact?.name || 'Contact'),
+                    text: msg.text || (msg.file ? `📎 ${msg.file.name}` : '')
+                });
+            });
+            actionsDiv.querySelector('.del-msg-btn').addEventListener('click', () => deleteSingleMessage(msg.id));
+            bubble.appendChild(actionsDiv);
+
+            // Quoted Reply
+            if (msg.replyTo) {
+                const quote = document.createElement('div');
+                quote.className = 'bg-black/5 dark:bg-black/25 border-l-4 border-wa-accent rounded-md px-2.5 py-1 mb-1.5 text-xs';
+                quote.innerHTML = `
+                    <p class="font-semibold text-wa-accent truncate">${escapeHtml(msg.replyTo.senderName)}</p>
+                    <p class="text-gray-600 dark:text-gray-300 truncate">${escapeHtml(msg.replyTo.text)}</p>`;
+                bubble.appendChild(quote);
+            }
+
+            // File Attachment (supports both dataUrl for Live/Images and Blob for Local files)
+            if (msg.file && (msg.file.dataUrl || msg.file.blob)) {
+                const fileWrap = document.createElement('div');
+                fileWrap.className = 'mb-1.5';
+                const objUrl = msg.file.dataUrl || URL.createObjectURL(msg.file.blob);
+                const mime = msg.file.type || '';
+                const ext = (msg.file.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 5);
+
+                if (mime.startsWith('image/')) {
+                    fileWrap.innerHTML = `
+                        <div class="relative rounded-lg overflow-hidden bg-black/10">
+                            <img src="${objUrl}" alt="${escapeHtml(msg.file.name)}" class="max-h-64 w-full object-cover cursor-pointer hover:opacity-95 transition-opacity">
+                            <button class="dl-file-btn absolute bottom-2 right-2 bg-black/60 hover:bg-black/80 text-white p-1.5 rounded-full shadow" title="Download">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            </button>
+                        </div>`;
+                    fileWrap.querySelector('img').addEventListener('click', () => openImageLightbox(objUrl, msg.file));
+                    fileWrap.querySelector('.dl-file-btn').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        downloadFileSource(msg.file);
+                    });
+                } else if (mime.startsWith('video/')) {
+                    fileWrap.innerHTML = `
+                        <div class="rounded-lg overflow-hidden bg-black">
+                            <video src="${objUrl}" controls class="max-h-64 w-full"></video>
+                            <div class="flex items-center justify-between px-2.5 py-1.5 bg-black/5 dark:bg-black/30 text-xs">
+                                <span class="truncate max-w-[180px]">${escapeHtml(msg.file.name)}</span>
+                                <button class="dl-file-btn text-wa-accent font-semibold hover:underline ml-2">Download</button>
+                            </div>
+                        </div>`;
+                    fileWrap.querySelector('.dl-file-btn').addEventListener('click', () => downloadFileSource(msg.file));
+                } else if (mime.startsWith('audio/')) {
+                    fileWrap.innerHTML = `
+                        <div class="bg-black/5 dark:bg-black/25 rounded-xl p-2 space-y-1.5">
+                            <audio src="${objUrl}" controls class="w-full max-w-[260px] h-9"></audio>
+                            <div class="flex items-center justify-between text-xs px-1">
+                                <span class="truncate max-w-[170px] text-gray-600 dark:text-gray-300">${escapeHtml(msg.file.name)}</span>
+                                <button class="dl-file-btn text-wa-accent font-semibold hover:underline">Download</button>
+                            </div>
+                        </div>`;
+                    fileWrap.querySelector('.dl-file-btn').addEventListener('click', () => downloadFileSource(msg.file));
+                } else {
+                    fileWrap.innerHTML = `
+                        <div class="flex items-center gap-3 bg-black/5 dark:bg-black/25 rounded-xl p-2.5 border border-black/5 dark:border-white/5">
+                            <div class="w-10 h-11 rounded-lg bg-wa-accent/15 text-wa-accent flex flex-col items-center justify-center shrink-0 font-bold text-[10px]">
+                                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                                ${escapeHtml(ext)}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-xs font-semibold truncate">${escapeHtml(msg.file.name)}</p>
+                                <p class="text-[11px] text-gray-500 dark:text-gray-400">${formatFileSize(msg.file.size)} • ${escapeHtml(ext)}</p>
+                            </div>
+                            <button class="dl-file-btn p-2 rounded-full bg-wa-accent/15 hover:bg-wa-accent text-wa-accent hover:text-white transition-colors shrink-0" title="Download">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            </button>
+                        </div>`;
+                    fileWrap.querySelector('.dl-file-btn').addEventListener('click', () => downloadFileSource(msg.file));
+                }
+                bubble.appendChild(fileWrap);
+            }
+
+            // Text Content
+            if (msg.text) {
+                const textDiv = document.createElement('div');
+                textDiv.className = 'md-content';
+                textDiv.innerHTML = isUser ? escapeHtml(msg.text).replace(/\n/g, '<br>') : formatMarkdown(msg.text);
+                bubble.appendChild(textDiv);
+            }
+
+            // Timestamp + Double Blue Ticks
+            const meta = document.createElement('div');
+            meta.className = 'flex items-center justify-end gap-1 mt-1 -mb-0.5 select-none';
+            meta.innerHTML = `<span class="text-[10.5px] text-gray-500 dark:text-gray-400">${escapeHtml(msg.time || '')}</span>`;
+            if (isUser) {
+                meta.innerHTML += `
+                    <svg class="w-4 h-4 text-wa-tickBlue" viewBox="0 0 16 15" fill="currentColor">
+                        <path d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.879a.32.32 0 0 1-.484.033l-.358-.325a.319.319 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/>
+                    </svg>`;
+            }
+            bubble.appendChild(meta);
+            row.appendChild(bubble);
+            return row;
+        }
+
+        function setReply(replyObj) {
+            replyingTo = replyObj;
+            $('replyPreviewSender').textContent = replyObj.senderName;
+            $('replyPreviewText').textContent = replyObj.text;
+            $('replyPreviewBar').classList.remove('hidden');
+            $('messageInput').focus();
+        }
+
+        function cancelReply() {
+            replyingTo = null;
+            $('replyPreviewBar').classList.add('hidden');
+        }
+
+        async function deleteSingleMessage(msgId) {
+            const c = contacts.find(x => x.id === activeContactId);
+            if (c && isLiveMode && rtdb && !c.isBuiltIn && c.phone) {
+                const roomId = getDeterministicRoomId(myProfile.userId, c.phone);
+                await rtdb.ref(`chats/${roomId}/messages/${msgId}`).remove();
+            } else {
+                await idbDelete('messages', msgId);
+                activeMessages = activeMessages.filter(m => m.id !== msgId);
+                renderMessages($('chatSearchInput').value);
+            }
+            showToast('Message deleted');
+        }
+
+        function scrollToBottom() {
+            const c = $('chatContainer');
+            c.scrollTop = c.scrollHeight;
+        }
+
+        function updateAiTogglePill(isOn) {
+            const btn = $('aiAutoReplyBtn');
+            const dot = $('aiToggleDot');
+            const txt = $('aiToggleText');
+            if (!btn) return;
+            if (isOn) {
+                btn.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold transition-all shadow-sm border border-emerald-300/60 bg-emerald-500 text-white hover:bg-emerald-400 active:scale-95 select-none';
+                dot.className = 'w-2 h-2 rounded-full bg-white animate-pulse';
+                txt.textContent = 'AI: ON';
+            } else {
+                btn.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold transition-all shadow-sm border border-white/20 bg-white/15 text-white/85 hover:bg-white/25 active:scale-95 select-none';
+                dot.className = 'w-2 h-2 rounded-full bg-gray-300';
+                txt.textContent = 'AI: OFF';
+            }
+        }
+
+        // ==========================================
+        // 9. SEND MESSAGE, FILE SHARE & GEMINI AI
+        // ==========================================
+        async function handleSendMessage(fileObj = null) {
+            if (!activeContactId) return;
+            const contact = contacts.find(c => c.id === activeContactId);
+            if (!contact) return;
+
+            const text = $('messageInput').value.trim();
+            if (!text && !fileObj) return;
+
+            const useLive = isLiveMode && rtdb && !contact.isBuiltIn && contact.phone;
+            let processedFile = null;
+
+            if (fileObj) {
+                if (fileObj.type && fileObj.type.startsWith('image/')) {
+                    const compressed = await compressImageFile(fileObj, 1000, 0.72);
+                    processedFile = { name: fileObj.name, type: 'image/jpeg', size: Math.round(compressed.length * 0.75), dataUrl: compressed };
+                } else if (useLive) {
+                    if (fileObj.size > 2 * 1024 * 1024) {
+                        showToast('In Live Mode, non-image files must be under 2 MB.');
+                        return;
+                    }
+                    const dataUrl = await readFileAsDataURL(fileObj);
+                    processedFile = { name: fileObj.name, type: fileObj.type || 'application/octet-stream', size: fileObj.size, dataUrl };
+                } else {
+                    processedFile = { name: fileObj.name, type: fileObj.type || 'application/octet-stream', size: fileObj.size, blob: fileObj };
+                }
+            }
+
+            $('emojiPicker').classList.add('hidden');
+            if (!fileObj) $('messageInput').value = '';
+
+            const now = Date.now();
+            const timeStr = formatTime(now);
+            const msgId = 'msg_' + now + '_' + Math.random().toString(36).slice(2, 7);
+
+            const msg = {
+                id: msgId,
+                contactId: activeContactId,
+                senderId: myProfile.userId || 'me',
+                role: 'user',
+                text: text,
+                time: timeStr,
+                timestamp: now,
+                replyTo: replyingTo ? { ...replyingTo } : null,
+                file: processedFile
+            };
+
+            cancelReply();
+
+            if (useLive) {
+                const roomId = getDeterministicRoomId(myProfile.userId, contact.phone);
+                await rtdb.ref(`chats/${roomId}/messages/${msgId}`).set(msg);
+            } else {
+                await idbPut('messages', msg);
+                activeMessages.push(msg);
+                $('chatContainer').appendChild(createMessageElement(msg));
+                scrollToBottom();
+            }
+
+            contact.lastMsgText = processedFile ? `📎 ${processedFile.name}` : text;
+            contact.lastMsgTime = timeStr;
+            contact.lastMsgTimestamp = now;
+            await idbPut('contacts', contact);
+            renderContactsList($('contactSearchInput').value);
+
+            if (contact.aiAutoReply && !isWaitingForAI) {
+                triggerAIReply(contact, msg);
+            }
+        }
+
+        async function triggerAIReply(contact, latestUserMsg = null) {
+            isWaitingForAI = true;
+            $('activeContactStatus').textContent = 'typing...';
+
+            const typingEl = document.createElement('div');
+            typingEl.id = 'typingIndicator';
+            typingEl.className = 'flex w-full justify-start';
+            typingEl.innerHTML = `
+                <div class="bg-wa-recvLight dark:bg-wa-recvDark px-4 py-3 rounded-xl rounded-tl-none shadow-sm flex items-center gap-1.5">
+                    <span class="w-2 h-2 bg-gray-400 rounded-full typing-dot"></span>
+                    <span class="w-2 h-2 bg-gray-400 rounded-full typing-dot"></span>
+                    <span class="w-2 h-2 bg-gray-400 rounded-full typing-dot"></span>
+                </div>`;
+            $('chatContainer').appendChild(typingEl);
+            scrollToBottom();
+
+            let replyText = '';
+            const langPref = myProfile.language || 'Auto-Detect';
+            const lastUserText = latestUserMsg?.text || activeMessages[activeMessages.length - 1]?.text || '';
+            const lastUserFile = latestUserMsg?.file || activeMessages[activeMessages.length - 1]?.file || null;
+
+            try {
+                const systemPrompt = `You are "${contact.name}" inside a WhatsApp messaging app.
+Persona: ${contact.persona || 'Friendly and helpful chat companion'}.
+Language Preference: ${langPref}.
+Rules:
+1. If Language Preference is "Auto-Detect" or "Any Language", reply in the EXACT same language/script the user wrote in (Bengali, Banglish, Hindi, English, etc.). Otherwise reply primarily in ${langPref}.
+2. Keep replies natural, warm, concise, and WhatsApp-friendly.`;
+
+                // Build clean, alternating Gemini contents starting with 'user'
+                const rawRecent = activeMessages.slice(-14).map(m => {
+                    let t = m.text || '';
+                    if (m.file) t = `[Shared file: ${m.file.name}] ${t}`.trim();
+                    return { role: m.role === 'user' ? 'user' : 'model', text: t || '...' };
+                });
+
+                const normalizedContents = [];
+                for (const item of rawRecent) {
+                    if (normalizedContents.length === 0 && item.role !== 'user') continue;
+                    const prev = normalizedContents[normalizedContents.length - 1];
+                    if (prev && prev.role === item.role) {
+                        prev.parts[0].text += '\n' + item.text;
+                    } else {
+                        normalizedContents.push({ role: item.role, parts: [{ text: item.text }] });
+                    }
+                }
+
+                if (normalizedContents.length === 0) {
+                    normalizedContents.push({ role: 'user', parts: [{ text: lastUserText || 'Hello' }] });
+                }
+
+                replyText = await callGeminiWithBackoff({
+                    contents: normalizedContents,
+                    systemInstruction: { parts: [{ text: systemPrompt }] }
+                });
+            } catch (_) {
+                // Seamless built-in offline/fallback AI engine (never fails silently)
+                await new Promise(r => setTimeout(r, 650));
+                replyText = generateFallbackAIReply(lastUserText, lastUserFile, contact, langPref);
+            }
+
+            try {
+                const ind = $('typingIndicator'); if (ind) ind.remove();
+
+                const now = Date.now();
+                const timeStr = formatTime(now);
+                const botMsgId = 'msg_' + now + '_' + Math.random().toString(36).slice(2, 7);
+                const botMsg = {
+                    id: botMsgId,
+                    contactId: contact.id,
+                    senderId: contact.phone || contact.id,
+                    role: 'model',
+                    text: replyText,
+                    time: timeStr,
+                    timestamp: now
+                };
+
+                const useLive = isLiveMode && rtdb && !contact.isBuiltIn && contact.phone;
+                if (useLive) {
+                    const roomId = getDeterministicRoomId(myProfile.userId, contact.phone);
+                    await rtdb.ref(`chats/${roomId}/messages/${botMsgId}`).set(botMsg);
+                } else {
+                    await idbPut('messages', botMsg);
+                    if (activeContactId === contact.id) {
+                        activeMessages.push(botMsg);
+                        $('chatContainer').appendChild(createMessageElement(botMsg));
+                        scrollToBottom();
+                    }
+                }
+
+                contact.lastMsgText = replyText.replace(/[*_`#]/g, '').slice(0, 60);
+                contact.lastMsgTime = timeStr;
+                contact.lastMsgTimestamp = now;
+                await idbPut('contacts', contact);
+                renderContactsList($('contactSearchInput').value);
+            } finally {
+                isWaitingForAI = false;
+                if (activeContactId === contact.id) {
+                    $('activeContactStatus').textContent = contact.aiAutoReply
+                        ? 'Online • AI Active'
+                        : (isLiveMode && !contact.isBuiltIn ? `Live Sync • ID: ${contact.phone}` : (contact.phone || 'Online'));
+                }
+            }
+        }
+
+        async function callGeminiWithBackoff(payload) {
+            const userKey = localStorage.getItem(LS_GEMINI_KEY) || "";
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${userKey}`;
+            const delays = [800, 1600];
+            for (let i = 0; i <= delays.length; i++) {
+                try {
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!txt) throw new Error('Empty response');
+                    return txt;
+                } catch (e) {
+                    if (i < delays.length) await new Promise(r => setTimeout(r, delays[i]));
+                    else throw e;
+                }
+            }
+        }
+
+        // Smart Built-in Multi-Language Fallback AI Engine (Bengali, Banglish, Hindi, English)
+        function generateFallbackAIReply(userText, fileObj, contact, langPref) {
+            const raw = (userText || '').trim();
+            const lower = raw.toLowerCase();
+
+            // Detect language
+            let lang = 'en';
+            if (langPref === 'Bengali') lang = 'bn';
+            else if (langPref === 'Banglish') lang = 'banglish';
+            else if (langPref === 'Hindi') lang = 'hi';
+            else if (langPref === 'English') lang = 'en';
+            else {
+                if (/[\u0980-\u09FF]/.test(raw)) lang = 'bn';
+                else if (/[\u0900-\u097F]/.test(raw)) lang = 'hi';
+                else if (/\b(kemon|tumi|ami|bhalo|valo|ki|korcho|kothay|dhonnobad|bolo|dao|ache|hoy|na|ha|khabar|khub|bondhu|bhai|dost|namaskar|nomoskar)\b/i.test(lower)) lang = 'banglish';
+                else if (/\b(kaise|aap|tum|main|kya|kar|rahe|ho|theek|shukriya|namaste|batao|haan|nahi)\b/i.test(lower)) lang = 'hi';
+            }
+
+            // 1. File acknowledgment
+            if (fileObj && !raw) {
+                if (lang === 'bn') return `ফাইলটি (**${fileObj.name}**) পেয়েছি! 👍 দারুণ হয়েছে। এটা নিয়ে কিছু বলার থাকলে জানাও।`;
+                if (lang === 'banglish') return `File-ta (**${fileObj.name}**) peyechi! 👍 Darun hoyeche. Eta niye kichu bolar thakle bolo.`;
+                if (lang === 'hi') return `आपकी फ़ाइल (**${fileObj.name}**) मिल गई है! 👍 बताइए इसमें क्या मदद करूँ?`;
+                return `Got your file (**${fileObj.name}**)! 👍 Let me know if you need anything with it.`;
+            }
+
+            // 2. Simple Math Evaluation
+            const mathMatch = raw.match(/^[\d\s+\-*/().]+$/);
+            if (mathMatch && /[+\-*/]/.test(raw)) {
+                try {
+                    const ans = Function('"use strict"; return (' + raw + ')')();
+                    if (typeof ans === 'number' && isFinite(ans)) {
+                        if (lang === 'bn') return `উত্তর হলো: **${ans}** 🧮`;
+                        if (lang === 'banglish') return `Uttor holo: **${ans}** 🧮`;
+                        if (lang === 'hi') return `इसका उत्तर है: **${ans}** 🧮`;
+                        return `The answer is **${ans}** 🧮`;
+                    }
+                } catch (_) {}
+            }
+
+            // 3. Time & Date
+            if (/\b(time|somoy|shomoy|samay|কটা বাজে|সময়|সময়|समय)\b/i.test(raw)) {
+                const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                if (lang === 'bn') return `এখন সময় **${nowTime}** ⏰`;
+                if (lang === 'banglish') return `Ekhon somoy **${nowTime}** ⏰`;
+                if (lang === 'hi') return `अभी समय **${nowTime}** हुआ है ⏰`;
+                return `It's currently **${nowTime}** ⏰`;
+            }
+            if (/\b(date|tarikh|today|ajke|aaj|তারিখ|আজ|तारीख)\b/i.test(raw)) {
+                const nowDate = new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                if (lang === 'bn') return `আজকের তারিখ হলো **${nowDate}** 📅`;
+                if (lang === 'banglish') return `Ajker tarikh holo **${nowDate}** 📅`;
+                if (lang === 'hi') return `आज की तारीख है **${nowDate}** 📅`;
+                return `Today is **${nowDate}** 📅`;
+            }
+
+            // 4. Greetings
+            if (/\b(hi|hello|hey|hlo|nomoskar|namaskar|namaste|salam|assalamu|good morning|good night|হাই|হ্যালো|নমস্কার|সালাম)\b/i.test(raw)) {
+                if (lang === 'bn') return `নমস্কার! 👋 কেমন আছো? বলো আজ কীভাবে সাহায্য করতে পারি?`;
+                if (lang === 'banglish') return `Hello! 👋 Kemon acho? Bolo aj ki bhabe help korte pari?`;
+                if (lang === 'hi') return `नमस्ते! 👋 कैसे हैं आप? बताइए आज मैं आपकी क्या मदद कर सकता हूँ?`;
+                return `Hey there! 👋 How are you doing today? How can I help?`;
+            }
+
+            // 5. How are you
+            if (/\b(how are you|kemon acho|kemon achen|kaise ho|কেমন আছ|কেমন আছেন|कैसे हो)\b/i.test(raw)) {
+                if (lang === 'bn') return `আমি খুব ভালো আছি! 😊 তুমি কেমন আছো?`;
+                if (lang === 'banglish') return `Ami khub bhalo achi! 😊 Tumi kemon acho?`;
+                if (lang === 'hi') return `मैं बिल्कुल ठीक हूँ! 😊 आप कैसे हैं?`;
+                return `I'm doing great, thanks for asking! 😊 How about you?`;
+            }
+
+            // 6. Who are you / Name
+            if (/\b(who are you|your name|tomar naam|tumi ke|tum kaun|তোমার নাম|তুমি কে|तुम्हारा नाम)\b/i.test(raw)) {
+                if (lang === 'bn') return `আমি **${contact.name}** 🤖—তোমার WhatsApp AI বন্ধু! বাংলা, Banglish, Hindi বা English—যেকোনো ভাষায় আমার সাথে কথা বলতে পারো।`;
+                if (lang === 'banglish') return `Ami **${contact.name}** 🤖—tomar WhatsApp AI bondhu! Bangla, Banglish, Hindi ba English—jekono bhashay kotha bolte paro.`;
+                if (lang === 'hi') return `मैं **${contact.name}** 🤖 हूँ—आपका WhatsApp AI दोस्त!`;
+                return `I'm **${contact.name}** 🤖—your WhatsApp AI assistant!`;
+            }
+
+            // 7. Jokes
+            if (/\b(joke|funny|হাসির|জোকস|चुटकुला)\b/i.test(raw)) {
+                if (lang === 'bn') return `একটা ছোট্ট জোকস শোনো 😄:\nশিক্ষক: বলো তো, পৃথিবী সূর্যের চারপাশে ঘোরে কেন?\nছাত্র: কারণ সূর্যটা অনেক গরম, তাই কাছে যেতে ভয় পায়! 😂`;
+                if (lang === 'banglish') return `Ekta chotto joke shono 😄:\nTeacher: Bolo toh, math korle matha byatha kore keno?\nStudent: Karon math-e sob somoy 'X' ke khujte hoy! 😂`;
+                if (lang === 'hi') return `एक मज़ेदार चुटकुला सुनिए 😄:\nटीचर: बताओ, सबसे ज़्यादा आलसी कौन होता है?\nछात्र: वो जो अलार्म बजने पर भी 5 मिनट और सोता है! 😂`;
+                return `Here's a quick one 😄: Why did the programmer quit his job? Because he didn't get arrays! 😂`;
+            }
+
+            // 8. Thanks / Bye
+            if (/\b(thank|thanks|dhonnobad|shukriya|ধন্যবাদ|धन्यवाद)\b/i.test(raw)) {
+                if (lang === 'bn') return `একদম স্বাগতম! 😊 আর কিছু লাগলে নিঃসংকোচে জানাও।`;
+                if (lang === 'banglish') return `Welcome! 😊 Aar kichu lagle oboshshoi bolo.`;
+                if (lang === 'hi') return `आपका स्वागत है! 😊 और कोई मदद चाहिए तो बताइए।`;
+                return `You're very welcome! 😊 Let me know if you need anything else.`;
+            }
+            if (/\b(bye|goodbye|tata|বাই|টাটা|अलविदा)\b/i.test(raw)) {
+                if (lang === 'bn') return `টাটা! 👋 ভালো থেকো, আবার কথা হবে!`;
+                if (lang === 'banglish') return `Bye! 👋 Bhalo theko, abar kotha hobe!`;
+                if (lang === 'hi') return `बाय! 👋 अपना ख्याल रखिएगा, फिर मिलेंगे!`;
+                return `Goodbye! 👋 Take care and chat soon!`;
+            }
+
+            // 9. General smart conversational response
+            if (lang === 'bn') return `বুঝতে পেরেছি! 👍 তুমি বললে: "${raw.slice(0, 60)}"। এটা নিয়ে আরও বিস্তারিত বলো, আমি শুনছি! 😊`;
+            if (lang === 'banglish') return `Bujhte perechi! 👍 Tumi bolle: "${raw.slice(0, 60)}". Eta niye aro details bolo, ami shunchi! 😊`;
+            if (lang === 'hi') return `समझ गया! 👍 आपने कहा: "${raw.slice(0, 60)}"। इसके बारे में थोड़ा और बताइए! 😊`;
+            return `Got it! 👍 You said: "${raw.slice(0, 60)}". Tell me more about it! 😊`;
+        }
+
+        // ==========================================
+        // 10. WHATSAPP STATUS FEATURE
+        // ==========================================
+        function renderStatusList() {
+            const myKey = sanitizeKey(myProfile.userId || 'me');
+            const myStatuses = statuses.filter(s => sanitizeKey(s.ownerId) === myKey || s.ownerId === 'me').sort((a, b) => a.timestamp - b.timestamp);
+            const otherStatuses = statuses.filter(s => sanitizeKey(s.ownerId) !== myKey && s.ownerId !== 'me').sort((a, b) => b.timestamp - a.timestamp);
+
+            const myWrap = $('myStatusAvatarWrap');
+            myWrap.innerHTML = renderAvatarHTML(myProfile.dpDataUrl, myProfile.name);
+            myWrap.className = myStatuses.length > 0
+                ? 'w-12 h-12 rounded-full overflow-hidden flex items-center justify-center bg-emerald-100 text-wa-headerLight font-bold ring-2 ring-wa-accent ring-offset-2 dark:ring-offset-wa-sidebarDark'
+                : 'w-12 h-12 rounded-full overflow-hidden flex items-center justify-center bg-emerald-100 text-wa-headerLight font-bold';
+
+            $('myStatusSubtitle').textContent = myStatuses.length > 0
+                ? `${myStatuses.length} update${myStatuses.length > 1 ? 's' : ''} • ${formatTime(myStatuses[myStatuses.length - 1].timestamp)}`
+                : 'Tap to add status update';
+
+            $('statusDotBadge').classList.toggle('hidden', statuses.length === 0);
+
+            const grouped = {};
+            otherStatuses.forEach(s => {
+                if (!grouped[s.ownerId]) grouped[s.ownerId] = [];
+                grouped[s.ownerId].push(s);
+            });
+
+            const listEl = $('recentStatusList');
+            listEl.innerHTML = '';
+            const ownerIds = Object.keys(grouped);
+            if (ownerIds.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-gray-400 px-2">No recent updates yet.</p>`;
+                return;
+            }
+
+            ownerIds.forEach(oid => {
+                const group = grouped[oid].sort((a, b) => a.timestamp - b.timestamp);
+                const latest = group[group.length - 1];
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-3 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-wa-headerDark/60 cursor-pointer transition-colors';
+                row.innerHTML = `
+                    <div class="status-ring shrink-0">
+                        <div class="w-11 h-11 rounded-full bg-emerald-100 text-wa-headerLight font-bold flex items-center justify-center overflow-hidden border-2 border-white dark:border-wa-sidebarDark">
+                            ${renderAvatarHTML(latest.ownerDp, latest.ownerName)}
+                        </div>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="font-semibold text-sm text-gray-800 dark:text-gray-100 truncate">${escapeHtml(latest.ownerName)}</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">${formatTime(latest.timestamp)}</p>
+                    </div>`;
+                row.addEventListener('click', () => openStatusViewer(group));
+                listEl.appendChild(row);
+            });
+        }
+
+        function openStatusViewer(queue) {
+            if (!queue || queue.length === 0) return;
+            viewerQueue = queue;
+            viewerIndex = 0;
+            viewerPaused = false;
+            $('statusViewerModal').classList.remove('hidden');
+            renderCurrentViewerSlide();
+        }
+
+        function renderCurrentViewerSlide() {
+            clearInterval(viewerTimer);
+            const item = viewerQueue[viewerIndex];
+            if (!item) { closeStatusViewer(); return; }
+
+            const barsWrap = $('statusProgressBars');
+            barsWrap.innerHTML = '';
+            viewerQueue.forEach((_, idx) => {
+                const barBg = document.createElement('div');
+                barBg.className = 'flex-1 h-1 bg-white/30 rounded-full overflow-hidden';
+                const fill = document.createElement('div');
+                fill.id = `statusBarFill_${idx}`;
+                fill.className = 'h-full bg-white transition-all duration-75';
+                fill.style.width = idx < viewerIndex ? '100%' : '0%';
+                barBg.appendChild(fill);
+                barsWrap.appendChild(barBg);
+            });
+
+            const myKey = sanitizeKey(myProfile.userId || 'me');
+            const isMe = sanitizeKey(item.ownerId) === myKey || item.ownerId === 'me';
+            $('viewerOwnerAvatar').innerHTML = renderAvatarHTML(isMe ? myProfile.dpDataUrl : item.ownerDp, isMe ? myProfile.name : item.ownerName);
+            $('viewerOwnerName').textContent = isMe ? myProfile.name : item.ownerName;
+            $('viewerTimestamp').textContent = formatTime(item.timestamp);
+            $('deleteCurrentStatusBtn').classList.toggle('hidden', !isMe);
+
+            const content = $('statusViewerContent');
+            content.innerHTML = '';
+            const capWrap = $('statusViewerCaptionWrap');
+
+            if (item.type === 'text') {
+                $('statusViewerBody').style.backgroundColor = item.bgColor || '#075E54';
+                content.innerHTML = `<p class="text-white text-2xl sm:text-3xl font-bold text-center whitespace-pre-wrap leading-relaxed">${escapeHtml(item.text)}</p>`;
+                capWrap.classList.add('hidden');
+            } else {
+                $('statusViewerBody').style.backgroundColor = '#000000';
+                content.innerHTML = `<img src="${item.imageDataUrl}" class="max-h-full max-w-full object-contain rounded-lg">`;
+                if (item.caption) {
+                    $('statusViewerCaption').textContent = item.caption;
+                    capWrap.classList.remove('hidden');
+                } else capWrap.classList.add('hidden');
+            }
+
+            viewerProgress = 0;
+            viewerTimer = setInterval(() => {
+                if (viewerPaused) return;
+                viewerProgress += 2;
+                const fill = $(`statusBarFill_${viewerIndex}`);
+                if (fill) fill.style.width = `${viewerProgress}%`;
+                if (viewerProgress >= 100) {
+                    clearInterval(viewerTimer);
+                    if (viewerIndex < viewerQueue.length - 1) { viewerIndex++; renderCurrentViewerSlide(); }
+                    else closeStatusViewer();
+                }
+            }, 100);
+        }
+
+        function closeStatusViewer() {
+            clearInterval(viewerTimer);
+            $('statusViewerModal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 11. LIGHTBOX, CONTACT INFO, EMOJI & VOICE
+        // ==========================================
+        function openImageLightbox(url, fileObj) {
+            lightboxDownloadTarget = fileObj;
+            $('lightboxImg').src = url;
+            $('lightboxFileName').textContent = fileObj.name;
+            $('imageLightboxModal').classList.remove('hidden');
+        }
+
+        function openContactInfoDrawer() {
+            const c = contacts.find(x => x.id === activeContactId);
+            if (!c) return;
+            $('contactInfoAvatar').innerHTML = renderAvatarHTML(c.dpDataUrl, c.name);
+            $('contactInfoName').textContent = c.name;
+            $('contactInfoPhone').textContent = c.phone ? `ID / Phone: ${c.phone}` : 'No ID set';
+            $('contactInfoAbout').textContent = c.about || 'Hey there! I am using WhatsApp Live AI.';
+            $('contactInfoPersona').textContent = c.persona || 'Default';
+
+            const listEl = $('contactSharedFilesList');
+            listEl.innerHTML = '';
+            const files = activeMessages.filter(m => m.file && (m.file.dataUrl || m.file.blob));
+            if (files.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-gray-400">No shared files yet.</p>`;
+            } else {
+                files.forEach(m => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-wa-inputLight dark:bg-wa-headerDark text-xs';
+                    row.innerHTML = `
+                        <div class="truncate flex-1">
+                            <p class="font-medium text-gray-800 dark:text-gray-100 truncate">${escapeHtml(m.file.name)}</p>
+                            <p class="text-[10px] text-gray-500">${formatFileSize(m.file.size)}</p>
+                        </div>
+                        <button class="dl-btn px-2.5 py-1 rounded-lg bg-wa-accent text-white font-medium shrink-0">Download</button>`;
+                    row.querySelector('.dl-btn').addEventListener('click', () => downloadFileSource(m.file));
+                    listEl.appendChild(row);
+                });
+            }
+            $('contactInfoDrawer').classList.remove('hidden');
+        }
+
+        function initEmojiPicker() {
+            const emojis = ['😀','😂','🥰','😎','🤔','🙏','👍','❤️','🔥','🎉','✨','👌','🤝','😢','🤩','🥳','🤖','💡','📚','💻','☕'];
+            const grid = $('emojiPicker').querySelector('div');
+            emojis.forEach(em => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = em;
+                b.className = 'p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer';
+                b.addEventListener('click', () => { $('messageInput').value += em; $('messageInput').focus(); });
+                grid.appendChild(b);
+            });
+        }
+
+        function setupVoiceInput() {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) {
+                $('micBtn').addEventListener('click', () => showToast('Voice typing not supported in this browser.'));
+                return;
+            }
+            const rec = new SR();
+            rec.interimResults = false;
+            let listening = false;
+
+            $('micBtn').addEventListener('click', () => {
+                if (listening) { rec.stop(); return; }
+                const langMap = { 'Bengali': 'bn-IN', 'Banglish': 'bn-IN', 'Hindi': 'hi-IN', 'English': 'en-IN' };
+                rec.lang = langMap[myProfile.language] || 'bn-IN';
+                try { rec.start(); } catch (_) {}
+            });
+            rec.onstart = () => { listening = true; $('micBtn').classList.add('mic-listening'); showToast('Listening... Speak now 🎙️'); };
+            rec.onresult = (e) => {
+                const t = e.results[0][0].transcript;
+                if (t) { $('messageInput').value = ($('messageInput').value ? $('messageInput').value + ' ' : '') + t; $('messageInput').focus(); }
+            };
+            rec.onend = () => { listening = false; $('micBtn').classList.remove('mic-listening'); };
+            rec.onerror = () => { listening = false; $('micBtn').classList.remove('mic-listening'); };
+        }
+
+        // ==========================================
+        // 12. EVENT LISTENERS
+        // ==========================================
+        function setupEventListeners() {
+            // Welcome Modal
+            const submitWelcomeLogin = async () => {
+                const name = $('welcomeNameInput').value.trim();
+                const uid = $('welcomeUserIdInput').value.trim();
+                if (!name || !uid) { showToast('Please enter both Name and Unique ID / Phone'); return; }
+                myProfile.name = name;
+                myProfile.userId = uid;
+                myProfile.about = $('welcomeAboutInput').value.trim() || myProfile.about;
+                if (tempWelcomeDpDataUrl) myProfile.dpDataUrl = tempWelcomeDpDataUrl;
+                myProfile.setupDone = true;
+                try {
+                    await idbPut('profile', myProfile);
+                } catch (_) {}
+                renderMyProfileUI();
+                syncMyProfileToFirebase();
+                $('welcomeModal').classList.add('hidden');
+                showToast(`Welcome, ${name}!`);
+            };
+            $('welcomeStartBtn').addEventListener('click', submitWelcomeLogin);
+            ['welcomeNameInput', 'welcomeUserIdInput', 'welcomeAboutInput'].forEach(id => {
+                $(id).addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); submitWelcomeLogin(); }
+                });
+            });
+
+            // Live Setup Modal
+            const openLiveSetup = () => { updateSyncBadgeUI(); $('liveSetupModal').classList.remove('hidden'); };
+            $('openLiveSetupBtn').addEventListener('click', openLiveSetup);
+            $('syncStatusBadge').addEventListener('click', openLiveSetup);
+            $('closeLiveSetupBtn').addEventListener('click', () => $('liveSetupModal').classList.add('hidden'));
+            $('cancelLiveSetupBtn').addEventListener('click', () => $('liveSetupModal').classList.add('hidden'));
+
+            $('saveLiveSetupBtn').addEventListener('click', () => {
+                const rawFb = $('firebaseConfigInput').value.trim();
+                const gKey = $('geminiKeyInput').value.trim();
+                if (gKey) localStorage.setItem(LS_GEMINI_KEY, gKey);
+                else localStorage.removeItem(LS_GEMINI_KEY);
+
+                if (rawFb) {
+                    try {
+                        const parsed = parseFirebaseConfigText(rawFb);
+                        if (connectFirebase(parsed, false)) {
+                            localStorage.removeItem(LS_FB_DISCONNECTED);
+                            localStorage.setItem(LS_FB_CONFIG, JSON.stringify(parsed));
+                            $('liveSetupModal').classList.add('hidden');
+                        }
+                    } catch (e) {
+                        showToast('Could not parse Firebase Config. Please check the pasted object.');
+                    }
+                } else {
+                    $('liveSetupModal').classList.add('hidden');
+                    showToast('Settings saved!');
+                }
+            });
+
+            $('disconnectLiveBtn').addEventListener('click', () => {
+                disconnectFirebase();
+                $('firebaseConfigInput').value = '';
+                $('geminiKeyInput').value = '';
+                $('liveSetupModal').classList.add('hidden');
+            });
+
+            // Theme & Language
+            $('themeToggleBtn').addEventListener('click', async () => {
+                myProfile.theme = myProfile.theme === 'dark' ? 'light' : 'dark';
+                applyTheme(myProfile.theme);
+                await idbPut('profile', myProfile);
+            });
+            $('languageSelect').addEventListener('change', async (e) => {
+                myProfile.language = e.target.value;
+                await idbPut('profile', myProfile);
+                showToast(`AI Language: ${myProfile.language}`);
+            });
+
+            // Tabs
+            $('tabChatsBtn').addEventListener('click', () => {
+                $('tabChatsBtn').classList.add('border-white', 'text-white'); $('tabChatsBtn').classList.remove('border-transparent');
+                $('tabStatusBtn').classList.remove('border-white', 'text-white'); $('tabStatusBtn').classList.add('border-transparent');
+                $('chatsListView').classList.remove('hidden'); $('sidebarSearchWrap').classList.remove('hidden'); $('statusListView').classList.add('hidden');
+            });
+            $('tabStatusBtn').addEventListener('click', () => {
+                $('tabStatusBtn').classList.add('border-white', 'text-white'); $('tabStatusBtn').classList.remove('border-transparent');
+                $('tabChatsBtn').classList.remove('border-white', 'text-white'); $('tabChatsBtn').classList.add('border-transparent');
+                $('statusListView').classList.remove('hidden'); $('chatsListView').classList.add('hidden'); $('sidebarSearchWrap').classList.add('hidden');
+            });
+
+            $('contactSearchInput').addEventListener('input', (e) => renderContactsList(e.target.value));
+            $('mobileBackBtn').addEventListener('click', () => {
+                $('chatPanel').classList.add('hidden'); $('chatPanel').classList.remove('flex');
+                $('sidebarPanel').classList.remove('hidden');
+            });
+
+            // Send Message & File Attach
+            $('sendBtn').addEventListener('click', () => handleSendMessage());
+            $('messageInput').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendMessage(); }
+            });
+            $('attachBtn').addEventListener('click', () => $('fileAttachInput').click());
+            $('fileAttachInput').addEventListener('change', async (e) => {
+                for (const f of Array.from(e.target.files || [])) await handleSendMessage(f);
+                e.target.value = '';
+            });
+
+            // Drag & Drop
+            const cp = $('chatPanel');
+            cp.addEventListener('dragover', (e) => { e.preventDefault(); if (activeContactId) $('dragDropOverlay').classList.remove('hidden'); });
+            cp.addEventListener('dragleave', (e) => { if (e.target === $('dragDropOverlay') || !cp.contains(e.relatedTarget)) $('dragDropOverlay').classList.add('hidden'); });
+            cp.addEventListener('drop', async (e) => {
+                e.preventDefault();
+                $('dragDropOverlay').classList.add('hidden');
+                if (!activeContactId) return;
+                for (const f of Array.from(e.dataTransfer.files || [])) {
+                    await handleSendMessage(f);
+                }
+            });
+
+            // AI Toggle Pill per chat
+            $('aiAutoReplyBtn').addEventListener('click', async () => {
+                const c = contacts.find(x => x.id === activeContactId);
+                if (!c) return;
+                c.aiAutoReply = !c.aiAutoReply;
+                await idbPut('contacts', c);
+                updateAiTogglePill(c.aiAutoReply);
+                $('activeContactStatus').textContent = c.aiAutoReply
+                    ? 'Online • AI Active'
+                    : (isLiveMode && !c.isBuiltIn ? `Live Sync • ID: ${c.phone}` : (c.phone || 'Online'));
+                renderContactsList($('contactSearchInput').value);
+                showToast(c.aiAutoReply ? 'AI Auto-Reply turned ON 🤖' : 'AI Auto-Reply turned OFF');
+            });
+
+            // Chat Search
+            $('toggleChatSearchBtn').addEventListener('click', () => {
+                $('chatSearchBar').classList.toggle('hidden');
+                if (!$('chatSearchBar').classList.contains('hidden')) $('chatSearchInput').focus();
+            });
+            $('closeChatSearchBtn').addEventListener('click', () => {
+                $('chatSearchBar').classList.add('hidden'); $('chatSearchInput').value = ''; renderMessages();
+            });
+            $('chatSearchInput').addEventListener('input', (e) => renderMessages(e.target.value));
+
+            // Clear Chat
+            const triggerClearChat = () => {
+                const c = contacts.find(x => x.id === activeContactId);
+                if (!c) return;
+                openConfirmModal('Clear this chat?', 'All messages in this chat will be deleted.', async () => {
+                    if (isLiveMode && rtdb && !c.isBuiltIn && c.phone) {
+                        const roomId = getDeterministicRoomId(myProfile.userId, c.phone);
+                        await rtdb.ref(`chats/${roomId}/messages`).remove();
+                    } else {
+                        for (const m of activeMessages) await idbDelete('messages', m.id);
+                        activeMessages = [];
+                        renderMessages();
+                    }
+                    c.lastMsgText = ''; c.lastMsgTime = '';
+                    await idbPut('contacts', c);
+                    renderContactsList($('contactSearchInput').value);
+                    $('contactInfoDrawer').classList.add('hidden');
+                    showToast('Chat cleared');
+                });
+            };
+            $('clearChatBtn').addEventListener('click', triggerClearChat);
+            $('infoClearChatBtn').addEventListener('click', triggerClearChat);
+
+            $('cancelReplyBtn').addEventListener('click', cancelReply);
+            $('emojiBtn').addEventListener('click', (e) => { e.stopPropagation(); $('emojiPicker').classList.toggle('hidden'); });
+            document.addEventListener('click', (e) => { if (!$('emojiPicker').contains(e.target) && e.target !== $('emojiBtn')) $('emojiPicker').classList.add('hidden'); });
+
+            // Profile Drawer
+            $('openProfileBtn').addEventListener('click', () => $('profileDrawer').classList.remove('hidden'));
+            $('closeProfileDrawerBtn').addEventListener('click', () => $('profileDrawer').classList.add('hidden'));
+            $('profileDrawerBackdrop').addEventListener('click', () => $('profileDrawer').classList.add('hidden'));
+            $('myDpClickArea').addEventListener('click', () => $('myDpFileInput').click());
+            $('changeMyDpBtn').addEventListener('click', () => $('myDpFileInput').click());
+            $('myDpFileInput').addEventListener('change', async (e) => {
+                const f = e.target.files?.[0]; if (!f) return;
+                myProfile.dpDataUrl = await compressImageFile(f, 300, 0.72);
+                await idbPut('profile', myProfile);
+                renderMyProfileUI();
+                syncMyProfileToFirebase();
+                renderStatusList();
+                showToast('DP updated!');
+            });
+            $('copyMyIdBtn').addEventListener('click', () => {
+                const inp = $('profileUserIdInput');
+                inp.select();
+                document.execCommand('copy');
+                showToast('User ID copied!');
+            });
+            $('saveProfileBtn').addEventListener('click', async () => {
+                myProfile.name = $('profileNameInput').value.trim() || 'You';
+                myProfile.userId = $('profileUserIdInput').value.trim() || myProfile.userId;
+                myProfile.about = $('profileAboutInput').value.trim();
+                await idbPut('profile', myProfile);
+                renderMyProfileUI();
+                syncMyProfileToFirebase();
+                $('profileDrawer').classList.add('hidden');
+                showToast('Profile saved!');
+            });
+
+            // Add / Edit Contact Modal
+            const openContactModal = (c = null) => {
+                editingContactId = c ? c.id : null;
+                tempModalDpDataUrl = c ? (c.dpDataUrl || '') : '';
+                $('contactModalTitle').textContent = c ? 'Edit Contact' : 'Add New Contact';
+                $('modalContactName').value = c ? c.name : '';
+                $('modalContactPhone').value = c ? (c.phone || '') : '';
+                $('modalContactAbout').value = c ? (c.about || '') : '';
+                $('modalContactPersona').value = c ? (c.persona || '') : '';
+                $('modalContactAiToggle').checked = c ? !!c.aiAutoReply : false;
+                $('modalContactDpPreview').innerHTML = tempModalDpDataUrl ? `<img src="${tempModalDpDataUrl}" class="w-full h-full object-cover">` : (c ? escapeHtml(getInitials(c.name)) : '+');
+                $('contactModal').classList.remove('hidden');
+            };
+            $('newContactBtn').addEventListener('click', () => openContactModal(null));
+            $('editActiveContactBtn').addEventListener('click', () => {
+                const c = contacts.find(x => x.id === activeContactId);
+                $('contactInfoDrawer').classList.add('hidden');
+                if (c) openContactModal(c);
+            });
+            $('closeContactModalBtn').addEventListener('click', () => $('contactModal').classList.add('hidden'));
+            $('cancelContactModalBtn').addEventListener('click', () => $('contactModal').classList.add('hidden'));
+            $('modalPickDpBtn').addEventListener('click', () => $('modalContactDpInput').click());
+            $('modalContactDpInput').addEventListener('change', async (e) => {
+                const f = e.target.files?.[0]; if (!f) return;
+                tempModalDpDataUrl = await compressImageFile(f, 300, 0.72);
+                $('modalContactDpPreview').innerHTML = `<img src="${tempModalDpDataUrl}" class="w-full h-full object-cover">`;
+            });
+            $('saveContactModalBtn').addEventListener('click', async () => {
+                const name = $('modalContactName').value.trim();
+                const phone = $('modalContactPhone').value.trim();
+                if (!name) { showToast('Please enter a contact name'); return; }
+                const now = Date.now();
+                if (editingContactId) {
+                    const c = contacts.find(x => x.id === editingContactId);
+                    if (c) {
+                        c.name = name; c.phone = phone;
+                        c.about = $('modalContactAbout').value.trim();
+                        c.persona = $('modalContactPersona').value.trim();
+                        c.aiAutoReply = $('modalContactAiToggle').checked;
+                        c.dpDataUrl = tempModalDpDataUrl;
+                        await idbPut('contacts', c);
+                        watchContactProfileLive(c);
+                        if (activeContactId === c.id) selectContact(c.id);
+                    }
+                    showToast('Contact updated!');
+                } else {
+                    const newC = {
+                        id: 'contact_' + now, name, phone,
+                        about: $('modalContactAbout').value.trim() || 'Hey there! I am using WhatsApp Live AI.',
+                        persona: $('modalContactPersona').value.trim() || 'Friendly chat companion',
+                        aiAutoReply: $('modalContactAiToggle').checked,
+                        dpDataUrl: tempModalDpDataUrl,
+                        isBuiltIn: false,
+                        createdAt: now, lastMsgText: '', lastMsgTime: '', lastMsgTimestamp: now
+                    };
+                    await idbPut('contacts', newC);
+                    contacts.push(newC);
+                    watchContactProfileLive(newC);
+                    selectContact(newC.id);
+                    showToast('Contact saved!');
+                }
+                renderContactsList($('contactSearchInput').value);
+                $('contactModal').classList.add('hidden');
+            });
+
+            // Contact Info Drawer
+            $('openContactInfoBtn').addEventListener('click', openContactInfoDrawer);
+            $('closeContactInfoBtn').addEventListener('click', () => $('contactInfoDrawer').classList.add('hidden'));
+            $('contactInfoBackdrop').addEventListener('click', () => $('contactInfoDrawer').classList.add('hidden'));
+            $('contactInfoDpArea').addEventListener('click', () => $('contactInfoDpInput').click());
+            $('contactInfoDpInput').addEventListener('change', async (e) => {
+                const f = e.target.files?.[0]; if (!f || !activeContactId) return;
+                const c = contacts.find(x => x.id === activeContactId); if (!c) return;
+                c.dpDataUrl = await compressImageFile(f, 300, 0.72);
+                await idbPut('contacts', c);
+                $('contactInfoAvatar').innerHTML = renderAvatarHTML(c.dpDataUrl, c.name);
+                $('activeContactAvatar').innerHTML = renderAvatarHTML(c.dpDataUrl, c.name);
+                renderContactsList($('contactSearchInput').value);
+                showToast('Contact DP updated!');
+            });
+            $('infoDeleteContactBtn').addEventListener('click', () => {
+                if (!activeContactId) return;
+                openConfirmModal('Delete Contact?', 'This contact will be removed from your list.', async () => {
+                    for (const m of activeMessages) await idbDelete('messages', m.id);
+                    await idbDelete('contacts', activeContactId);
+                    contacts = contacts.filter(c => c.id !== activeContactId);
+                    activeContactId = null; activeMessages = [];
+                    $('contactInfoDrawer').classList.add('hidden');
+                    renderContactsList();
+                    if (contacts.length > 0 && window.innerWidth >= 768) selectContact(contacts[0].id);
+                    else {
+                        $('activeChatWrapper').classList.add('hidden');
+                        $('emptyChatState').classList.remove('hidden'); $('emptyChatState').classList.add('flex');
+                        if (window.innerWidth < 768) { $('chatPanel').classList.add('hidden'); $('sidebarPanel').classList.remove('hidden'); }
+                    }
+                    showToast('Contact deleted');
+                });
+            });
+
+            // Status Create & View
+            const openCreateStatus = () => {
+                $('statusTextInput').value = ''; $('statusPhotoCaption').value = '';
+                $('statusPhotoPreviewImg').classList.add('hidden'); $('statusPhotoPlaceholder').classList.remove('hidden');
+                tempStatusPhotoDataUrl = '';
+                $('createStatusModal').classList.remove('hidden');
+            };
+            $('createStatusBtn').addEventListener('click', (e) => { e.stopPropagation(); openCreateStatus(); });
+            $('addStatusQuickBtn').addEventListener('click', (e) => { e.stopPropagation(); openCreateStatus(); });
+            $('myStatusRow').addEventListener('click', () => {
+                const myKey = sanitizeKey(myProfile.userId || 'me');
+                const mine = statuses.filter(s => sanitizeKey(s.ownerId) === myKey || s.ownerId === 'me').sort((a, b) => a.timestamp - b.timestamp);
+                if (mine.length > 0) openStatusViewer(mine); else openCreateStatus();
+            });
+            $('closeCreateStatusBtn').addEventListener('click', () => $('createStatusModal').classList.add('hidden'));
+            $('statusModeTextBtn').addEventListener('click', () => {
+                $('statusModeTextBtn').classList.add('text-wa-accent', 'border-wa-accent'); $('statusModeTextBtn').classList.remove('text-gray-500', 'border-transparent');
+                $('statusModePhotoBtn').classList.remove('text-wa-accent', 'border-wa-accent'); $('statusModePhotoBtn').classList.add('text-gray-500', 'border-transparent');
+                $('statusTextPanel').classList.remove('hidden'); $('statusPhotoPanel').classList.add('hidden');
+            });
+            $('statusModePhotoBtn').addEventListener('click', () => {
+                $('statusModePhotoBtn').classList.add('text-wa-accent', 'border-wa-accent'); $('statusModePhotoBtn').classList.remove('text-gray-500', 'border-transparent');
+                $('statusModeTextBtn').classList.remove('text-wa-accent', 'border-wa-accent'); $('statusModeTextBtn').classList.add('text-gray-500', 'border-transparent');
+                $('statusPhotoPanel').classList.remove('hidden'); $('statusTextPanel').classList.add('hidden');
+            });
+            $('cycleStatusColorBtn').addEventListener('click', () => {
+                currentStatusColorIdx = (currentStatusColorIdx + 1) % STATUS_COLORS.length;
+                $('statusTextPreviewBox').style.backgroundColor = STATUS_COLORS[currentStatusColorIdx];
+            });
+            $('postTextStatusBtn').addEventListener('click', async () => {
+                const txt = $('statusTextInput').value.trim();
+                if (!txt) { showToast('Please type something for your status'); return; }
+                const st = {
+                    id: 'status_' + Date.now(),
+                    ownerId: myProfile.userId || 'me',
+                    ownerName: myProfile.name,
+                    ownerDp: myProfile.dpDataUrl || '',
+                    type: 'text', text: txt, bgColor: STATUS_COLORS[currentStatusColorIdx],
+                    timestamp: Date.now()
+                };
+                if (isLiveMode && rtdb) await rtdb.ref(`statuses/${st.id}`).set(st);
+                else { await idbPut('statuses', st); statuses.push(st); renderStatusList(); }
+                $('createStatusModal').classList.add('hidden');
+                showToast('Text status posted!');
+            });
+
+            $('statusPhotoDropArea').addEventListener('click', () => $('statusPhotoInput').click());
+            $('statusPhotoInput').addEventListener('change', async (e) => {
+                const f = e.target.files?.[0]; if (!f) return;
+                tempStatusPhotoDataUrl = await compressImageFile(f, 900, 0.72);
+                $('statusPhotoPreviewImg').src = tempStatusPhotoDataUrl;
+                $('statusPhotoPreviewImg').classList.remove('hidden');
+                $('statusPhotoPlaceholder').classList.add('hidden');
+            });
+            $('postPhotoStatusBtn').addEventListener('click', async () => {
+                if (!tempStatusPhotoDataUrl) { showToast('Please select a photo first'); return; }
+                const st = {
+                    id: 'status_' + Date.now(),
+                    ownerId: myProfile.userId || 'me',
+                    ownerName: myProfile.name,
+                    ownerDp: myProfile.dpDataUrl || '',
+                    type: 'image', imageDataUrl: tempStatusPhotoDataUrl,
+                    caption: $('statusPhotoCaption').value.trim(),
+                    timestamp: Date.now()
+                };
+                if (isLiveMode && rtdb) await rtdb.ref(`statuses/${st.id}`).set(st);
+                else { await idbPut('statuses', st); statuses.push(st); renderStatusList(); }
+                $('createStatusModal').classList.add('hidden');
+                showToast('Photo status posted!');
+            });
+
+            // Status Viewer Controls
+            $('closeStatusViewerBtn').addEventListener('click', closeStatusViewer);
+            $('statusPrevBtn').addEventListener('click', () => { if (viewerIndex > 0) { viewerIndex--; renderCurrentViewerSlide(); } });
+            $('statusNextBtn').addEventListener('click', () => { if (viewerIndex < viewerQueue.length - 1) { viewerIndex++; renderCurrentViewerSlide(); } else closeStatusViewer(); });
+            $('statusViewerBody').addEventListener('mousedown', () => viewerPaused = true);
+            $('statusViewerBody').addEventListener('mouseup', () => viewerPaused = false);
+            $('statusViewerBody').addEventListener('touchstart', () => viewerPaused = true);
+            $('statusViewerBody').addEventListener('touchend', () => viewerPaused = false);
+            $('deleteCurrentStatusBtn').addEventListener('click', async () => {
+                const item = viewerQueue[viewerIndex]; if (!item) return;
+                if (isLiveMode && rtdb) await rtdb.ref(`statuses/${item.id}`).remove();
+                else { await idbDelete('statuses', item.id); statuses = statuses.filter(s => s.id !== item.id); renderStatusList(); }
+                viewerQueue.splice(viewerIndex, 1);
+                showToast('Status deleted');
+                if (viewerQueue.length === 0) closeStatusViewer();
+                else { if (viewerIndex >= viewerQueue.length) viewerIndex = viewerQueue.length - 1; renderCurrentViewerSlide(); }
+            });
+
+            // Lightbox & Confirm Modal
+            $('closeLightboxBtn').addEventListener('click', () => $('imageLightboxModal').classList.add('hidden'));
+            $('lightboxDownloadBtn').addEventListener('click', () => { if (lightboxDownloadTarget) downloadFileSource(lightboxDownloadTarget); });
+            $('confirmCancelBtn').addEventListener('click', () => $('confirmModal').classList.add('hidden'));
+            $('confirmOkBtn').addEventListener('click', () => { $('confirmModal').classList.add('hidden'); if (confirmCallback) confirmCallback(); });
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
